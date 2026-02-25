@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconly/iconly.dart';
 import 'dart:io';
+import 'dart:math' as math;
 
 // Import the persistent mini player notifier.
 import '../widgets/persistent_mini_player.dart';
@@ -45,42 +46,19 @@ class MarsiyaAudioApp extends StatelessWidget {
       useMaterial3: true,
       brightness: Brightness.light,
       colorScheme: const ColorScheme.light(
-        primary: Color(0xFF1A8754),
-        secondary: Color(0xFF0D7148),
+        primary: Color(0xFF0B3D2E),
+        secondary: Color(0xFF0A5C3C),
         surface: Colors.white,
         onPrimary: Colors.white,
       ),
       textTheme: GoogleFonts.poppinsTextTheme(),
-      appBarTheme: AppBarTheme(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF1A8754)),
-        titleTextStyle: GoogleFonts.poppins(
-          color: const Color(0xFF1A8754),
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF1A8754),
-          foregroundColor: Colors.white,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(20)),
-          ),
-          textStyle: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: const Color(0xFF1A8754),
+        activeTrackColor: const Color(0xFF0B3D2E),
         inactiveTrackColor: Colors.grey.shade200,
-        thumbColor: const Color(0xFF1A8754),
-        trackHeight: 4.0,
-        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-        overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+        thumbColor: const Color(0xFF0B3D2E),
+        trackHeight: 3.0,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
       ),
     ),
     home: const FullMarsiyaAudioPlay(audioId: "13"),
@@ -104,6 +82,11 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
   final AudioPlayer _player = globalAudioPlayer;
   late TabController _tabCtrl;
   late AnimationController _animCtrl;
+  late AnimationController _rotationCtrl;
+
+  static const Color _accent = Color(0xFF0B3D2E);
+  static const Color _accentLight = Color(0xFF0A5C3C);
+  static const Color _accentGlow = Color(0xFF15A06B);
 
   bool isPlaying = false, isLoading = true, isWaiting = false, isLoop = false;
   String title = "Loading...",
@@ -145,6 +128,10 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
       vsync: this,
       duration: const Duration(milliseconds: 300),
     );
+    _rotationCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    );
     _lyricsTab = const Center(child: CircularProgressIndicator());
     fetchAudioData().then((_) {
       print("fetchAudioData completed, calling _setupAudio");
@@ -177,6 +164,11 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
         isPlaying = state.playing;
         if (state.processingState != ProcessingState.loading) isWaiting = false;
         isPlaying ? _animCtrl.forward() : _animCtrl.reverse();
+        if (isPlaying) {
+          _rotationCtrl.repeat();
+        } else {
+          _rotationCtrl.stop();
+        }
         if (state.processingState == ProcessingState.completed && !isLoop) {
           // When the current audio completes, play the next track automatically.
           _playNext();
@@ -202,6 +194,7 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
     }
     _tabCtrl.dispose();
     _animCtrl.dispose();
+    _rotationCtrl.dispose();
 
     super.dispose();
   }
@@ -480,14 +473,12 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
       sliderMax,
     );
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF7F8FA),
       body: SafeArea(
         child:
             isLoading
                 ? Center(
-                  child: CircularProgressIndicator(
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+                  child: CircularProgressIndicator(color: _accent),
                 )
                 : errorMsg.isNotEmpty
                 ? _errorView()
@@ -508,88 +499,95 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
     );
   }
 
-  Widget _topNavBar() => Container(
-    decoration: BoxDecoration(
-      color: Colors.white,
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.03),
-          blurRadius: 10,
-          spreadRadius: 1,
+  Widget _topNavBar() => Padding(
+    padding: const EdgeInsets.only(left: 12, right: 12, top: 8, bottom: 2),
+    child: Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.06),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: IconButton(
+            icon: const Icon(IconlyLight.arrow_left_2, color: _accent, size: 18),
+            padding: EdgeInsets.zero,
+            onPressed: () => Navigator.pop(context),
+          ),
         ),
+        const Spacer(),
+        Text(
+          'Now Playing',
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: _accent,
+          ),
+        ),
+        const Spacer(),
+        const SizedBox(width: 36), // Balance the back button
       ],
-    ),
-    padding: const EdgeInsets.only(left: 8, top: 8, bottom: 4),
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: IconButton(
-        icon: const Icon(IconlyLight.arrow_left_2, color: Color(0xFF1A8754)),
-        onPressed: () => Navigator.pop(context),
-      ),
     ),
   );
 
   Widget _customTabBar() => Container(
-    margin: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
-    height: 48,
-    decoration: BoxDecoration(
-      color: Colors.grey.shade100,
-      borderRadius: BorderRadius.circular(25),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.03),
-          blurRadius: 4,
-          offset: const Offset(0, 2),
-        ),
+    margin: const EdgeInsets.symmetric(horizontal: 40, vertical: 8),
+    height: 38,
+    child: Row(
+      children: [
+        _buildPillTab('Audio', IconlyLight.voice_2, 0),
+        const SizedBox(width: 8),
+        _buildPillTab('Lyrics', IconlyLight.document, 1),
       ],
     ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(25),
-      child: TabBar(
-        controller: _tabCtrl,
-        indicator: BoxDecoration(
-          color: const Color(0xFF1A8754),
-          borderRadius: BorderRadius.circular(25),
-        ),
-        labelColor: Colors.white,
-        unselectedLabelColor: Colors.grey.shade800,
-        tabs: [
-          Tab(
-            icon: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(IconlyLight.voice, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  "Audio",
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Tab(
-            icon: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(IconlyLight.document, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  "Lyrics",
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
   );
+
+  Widget _buildPillTab(String label, IconData icon, int index) {
+    final isActive = _tabCtrl.index == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _tabCtrl.animateTo(index)),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+          decoration: BoxDecoration(
+            color: isActive ? _accent : Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isActive ? _accent : Colors.grey.shade300,
+              width: 1,
+            ),
+            boxShadow: isActive
+                ? [BoxShadow(color: _accent.withOpacity(0.15), blurRadius: 6, offset: const Offset(0, 2))]
+                : [],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 14, color: isActive ? Colors.white : Colors.grey.shade600),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                  color: isActive ? Colors.white : Colors.grey.shade600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _errorView() => Center(
     child: Padding(
@@ -597,29 +595,33 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            IconlyLight.danger,
-            color: Theme.of(context).colorScheme.primary,
-            size: 60,
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              color: _accent.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Icon(IconlyLight.danger, color: _accent, size: 30),
           ),
           const SizedBox(height: 16),
           Text(
             "Something went wrong",
             style: GoogleFonts.poppins(
-              fontSize: 20,
+              fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: Colors.black,
+              color: Colors.black87,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
             errorMsg,
-            style: GoogleFonts.poppins(color: Colors.grey, fontSize: 16),
+            style: GoogleFonts.poppins(color: Colors.grey, fontSize: 12),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: () async {
+          const SizedBox(height: 20),
+          GestureDetector(
+            onTap: () async {
               setState(() {
                 isLoading = true;
                 errorMsg = "";
@@ -627,10 +629,20 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
               await fetchAudioData();
               await _setupAudio();
             },
-            icon: const Icon(Icons.refresh),
-            label: Text(
-              "Try Again",
-              style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              decoration: BoxDecoration(
+                color: _accent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                "Try Again",
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                  fontSize: 13,
+                ),
+              ),
             ),
           ),
         ],
@@ -638,155 +650,188 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
     ),
   );
 
-  Widget _audioPlayerTab(BuildContext context) => Column(
-    children: [
-      const SizedBox(height: 16),
-      Hero(
-        tag: 'marsiya_art_${widget.audioId}',
-        child: Container(
-          width: 260,
-          height: 260,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(25),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF1A8754).withOpacity(0.2),
-                blurRadius: 25,
-                spreadRadius: 4,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(25),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CachedNetworkImage(
-                      imageUrl: imageUrl,
-                      fit: BoxFit.cover,
-                      placeholder:
-                          (context, url) => Container(
-                            color: Colors.grey.shade100,
-                            child: const Center(
-                              child: CircularProgressIndicator(
-                                color: Color(0xFF1A8754),
-                                strokeWidth: 2,
+  Widget _audioPlayerTab(BuildContext context) => SingleChildScrollView(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: [
+          const SizedBox(height: 20),
+          // Premium Artwork with animated ring
+          Hero(
+            tag: 'marsiya_art_${widget.audioId}',
+            child: _AnimatedGlowBuilder(
+              animation: _rotationCtrl,
+              builder: (context, child) {
+                return Container(
+                  width: 250,
+                  height: 250,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _accent.withOpacity(isPlaying ? 0.30 : 0.15),
+                        blurRadius: isPlaying ? 40 : 20,
+                        spreadRadius: isPlaying ? 4 : 1,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // Outer animated glow ring
+                      if (isPlaying)
+                        Transform.rotate(
+                          angle: _rotationCtrl.value * 2 * math.pi,
+                          child: Container(
+                            width: 258,
+                            height: 258,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(32),
+                              gradient: SweepGradient(
+                                colors: [
+                                  _accent.withOpacity(0.0),
+                                  _accentGlow.withOpacity(0.5),
+                                  _accent.withOpacity(0.0),
+                                ],
                               ),
                             ),
                           ),
-                      errorWidget:
-                          (context, url, error) => Container(
-                            color: Colors.grey.shade100,
-                            child: const Icon(
-                              IconlyLight.image,
-                              size: 50,
-                              color: Colors.black54,
-                            ),
+                        ),
+                      // Main artwork
+                      Container(
+                        width: 250,
+                        height: 250,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(28),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              CachedNetworkImage(
+                                imageUrl: imageUrl,
+                                fit: BoxFit.cover,
+                                placeholder:
+                                    (context, url) => Container(
+                                      color: Colors.grey.shade100,
+                                      child: const Center(
+                                        child: CircularProgressIndicator(
+                                          color: _accent,
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                                    ),
+                                errorWidget:
+                                    (context, url, error) => Container(
+                                      color: _accent.withOpacity(0.1),
+                                      child: const Icon(
+                                        IconlyLight.image,
+                                        size: 50,
+                                        color: _accent,
+                                      ),
+                                    ),
+                              ),
+                              // Bottom gradient overlay
+                              Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.transparent,
+                                      Colors.transparent,
+                                      _accent.withOpacity(0.5),
+                                    ],
+                                    stops: const [0.0, 0.5, 1.0],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                    ),
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black.withOpacity(0.3),
-                          ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                bottom: 12,
-                right: 12,
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.9),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 8,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        IconlyLight.voice,
-                        size: 16,
-                        color: const Color(0xFF1A8754),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        "Marsiya",
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF1A8754),
+                      // Category badge
+                      Positioned(
+                        bottom: 12,
+                        right: 12,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.92),
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.08),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(IconlyBold.voice_2, size: 12, color: _accent),
+                              const SizedBox(width: 4),
+                              Text(
+                                "Marsiya",
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: _accent,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-              ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 22),
+          // Info chips row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _infoChip(IconlyLight.show, "$views views"),
+              const SizedBox(width: 10),
+              _infoChip(IconlyLight.calendar, dateUploaded),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+        ],
       ),
-      const Spacer(),
-      Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 8,
-              spreadRadius: 1,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _infoChip(IconlyLight.show, "$views views"),
-            _infoChip(IconlyLight.calendar, dateUploaded),
-          ],
-        ),
-      ),
-      const SizedBox(height: 16),
-    ],
+    ),
   );
 
   Widget _infoChip(IconData icon, String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
-      color: Colors.grey.shade50,
+      color: Colors.white,
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: Colors.grey.shade200),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.03),
+          blurRadius: 4,
+          offset: const Offset(0, 1),
+        ),
+      ],
     ),
     child: Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: const Color(0xFF1A8754)),
-        const SizedBox(width: 4),
+        Icon(icon, size: 13, color: _accent),
+        const SizedBox(width: 5),
         Text(
           text,
           style: GoogleFonts.poppins(
-            fontSize: 12,
-            color: Colors.grey.shade700,
+            fontSize: 11,
+            color: Colors.grey.shade600,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -801,29 +846,45 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
   ) => Container(
     decoration: BoxDecoration(
       color: Colors.white,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.04),
-          blurRadius: 15,
-          spreadRadius: 3,
-          offset: const Offset(0, -3),
+          color: _accent.withOpacity(0.06),
+          blurRadius: 20,
+          offset: const Offset(0, -5),
         ),
       ],
     ),
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        // Drag handle
+        Center(
+          child: Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        // Title & Author
         _titleAuthor(),
+        const SizedBox(height: 12),
+        // Premium Slider
         SliderTheme(
           data: SliderThemeData(
-            trackHeight: 3,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-            activeTrackColor: const Color(0xFF1A8754),
-            inactiveTrackColor: Colors.grey.shade200,
-            thumbColor: const Color(0xFF1A8754),
-            overlayColor: const Color(0xFF1A8754).withOpacity(0.2),
+            trackHeight: 4,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+            activeTrackColor: _accent,
+            inactiveTrackColor: _accent.withOpacity(0.10),
+            thumbColor: _accent,
+            overlayColor: _accent.withOpacity(0.12),
+            trackShape: const RoundedRectSliderTrackShape(),
           ),
           child: Column(
             children: [
@@ -838,7 +899,7 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
                 },
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -846,15 +907,15 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
                       _formatDuration(_position),
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: Colors.grey.shade600,
-                        fontWeight: FontWeight.w500,
+                        color: _accent.withOpacity(0.7),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
                       _formatDuration(_duration),
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: Colors.grey.shade600,
+                        color: Colors.grey.shade400,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -864,80 +925,161 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
+        // Professional Controls Row
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _ctrlBtn(IconlyLight.arrow_left_2, _playPrevious, size: 24),
-            _ctrlBtn(IconlyLight.arrow_left, _seekBackward, size: 24),
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF1A8754), Color(0xFF0D7148)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF1A8754).withOpacity(0.25),
-                    blurRadius: 12,
-                    spreadRadius: 2,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child:
-                  isWaiting
-                      ? const Center(
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        ),
-                      )
-                      : Material(
-                        color: Colors.transparent,
-                        shape: const CircleBorder(),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: _togglePlayPause,
-                          child: Icon(
-                            isPlaying ? Icons.pause : Icons.play_arrow,
-                            color: Colors.white,
-                            size: 32,
-                          ),
-                        ),
-                      ),
+            // Previous Track
+            _controlButton(
+              icon: Icons.skip_previous_rounded,
+              onPressed: _playPrevious,
+              size: 26,
+              buttonSize: 44,
             ),
-            _ctrlBtn(IconlyLight.arrow_right, _seekForward, size: 24),
-            _ctrlBtn(IconlyLight.arrow_right_2, _playNext, size: 24),
+            // Seek Backward 10s
+            _seekButton(
+              icon: Icons.replay_10_rounded,
+              onPressed: _seekBackward,
+            ),
+            // Play/Pause (Large, Central)
+            _playPauseButton(),
+            // Seek Forward 10s
+            _seekButton(
+              icon: Icons.forward_10_rounded,
+              onPressed: _seekForward,
+            ),
+            // Next Track
+            _controlButton(
+              icon: Icons.skip_next_rounded,
+              onPressed: _playNext,
+              size: 26,
+              buttonSize: 44,
+            ),
           ],
         ),
       ],
     ),
   );
 
-  Widget _titleAuthor() => Container(
-    padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-    margin: const EdgeInsets.only(bottom: 4),
+  Widget _playPauseButton() => GestureDetector(
+    onTap: _togglePlayPause,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      width: 66,
+      height: 66,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [_accent, _accentLight, _accentGlow],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: _accent.withOpacity(0.35),
+            blurRadius: 18,
+            spreadRadius: 2,
+            offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: _accentGlow.withOpacity(0.15),
+            blurRadius: 30,
+            spreadRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: isWaiting
+          ? const Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.5,
+                ),
+              ),
+            )
+          : Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                transitionBuilder: (child, animation) => ScaleTransition(
+                  scale: animation,
+                  child: child,
+                ),
+                child: Icon(
+                  isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  key: ValueKey<bool>(isPlaying),
+                  color: Colors.white,
+                  size: 32,
+                ),
+              ),
+            ),
+    ),
+  );
+
+  Widget _controlButton({
+    required IconData icon,
+    required VoidCallback onPressed,
+    required double size,
+    required double buttonSize,
+  }) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(buttonSize / 2),
+      onTap: onPressed,
+      child: Container(
+        width: buttonSize,
+        height: buttonSize,
+        decoration: BoxDecoration(
+          color: _accent.withOpacity(0.06),
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Icon(icon, color: _accent, size: size),
+        ),
+      ),
+    ),
+  );
+
+  Widget _seekButton({
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(24),
+      onTap: onPressed,
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: _accent.withOpacity(0.08),
+          shape: BoxShape.circle,
+          border: Border.all(color: _accent.withOpacity(0.12), width: 1),
+        ),
+        child: Center(
+          child: Icon(icon, color: _accent, size: 26),
+        ),
+      ),
+    ),
+  );
+
+  Widget _titleAuthor() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         title.length > 30
             ? SizedBox(
-              height: 28,
+              height: 24,
               child: Marquee(
                 text: title,
                 style: GoogleFonts.poppins(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF1A1A2E),
                 ),
                 scrollAxis: Axis.horizontal,
                 blankSpace: 50.0,
@@ -952,65 +1094,58 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
             : Text(
               title,
               style: GoogleFonts.poppins(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1A1A2E),
               ),
+              textAlign: TextAlign.center,
             ),
-        const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade50,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "zakir:",
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  color: Colors.grey.shade600,
-                  fontWeight: FontWeight.w600,
-                  fontStyle: FontStyle.italic,
-                ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                color: _accent.withOpacity(0.1),
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: 4),
-              Text(
+              child: Icon(IconlyLight.profile, size: 10, color: _accent.withOpacity(0.7)),
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
                 author.isNotEmpty ? author : "Unknown Artist",
                 style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  color: const Color(0xFF1A8754),
-                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                  color: _accent.withOpacity(0.65),
+                  fontWeight: FontWeight.w500,
                 ),
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ],
     ),
   );
+}
 
-  Widget _ctrlBtn(
-    IconData icon,
-    VoidCallback onPressed, {
-    required double size,
-    Color? color,
-  }) => Container(
-    decoration: BoxDecoration(
-      color: Colors.grey.shade50,
-      shape: BoxShape.circle,
-      border: Border.all(color: Colors.grey.shade200),
-    ),
-    child: IconButton(
-      icon: Icon(icon, color: color ?? const Color(0xFF1A8754), size: size),
-      onPressed: onPressed,
-      padding: const EdgeInsets.all(8),
-      constraints: const BoxConstraints(),
-    ),
-  );
+// AnimatedGlowBuilder helper
+class _AnimatedGlowBuilder extends AnimatedWidget {
+  final Widget Function(BuildContext context, Widget? child) builder;
+  final Widget? child;
+
+  const _AnimatedGlowBuilder({
+    super.key,
+    required Animation<double> animation,
+    required this.builder,
+    this.child,
+  }) : super(listenable: animation);
+
+  @override
+  Widget build(BuildContext context) => builder(context, child);
 }
 
 class LyricsTab extends StatefulWidget {
@@ -1100,7 +1235,10 @@ class _LyricsTabState extends State<LyricsTab>
             ),
           ),
         ),
-        if (_isLoading) const Center(child: CircularProgressIndicator()),
+        if (_isLoading)
+          const Center(
+            child: CircularProgressIndicator(color: Color(0xFF0B3D2E)),
+          ),
         Positioned(
           top: 16,
           right: 16,
@@ -1120,13 +1258,13 @@ class _LyricsTabState extends State<LyricsTab>
               },
               child: Container(
                 padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF0B3D2E),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.fullscreen,
-                  size: 18,
+                  size: 16,
                   color: Colors.white,
                 ),
               ),
@@ -1140,49 +1278,39 @@ class _LyricsTabState extends State<LyricsTab>
   Widget _noPdf() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 20),
     child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const SizedBox(height: 20),
         Container(
-          width: 100,
-          height: 100,
+          width: 70,
+          height: 70,
           decoration: BoxDecoration(
             color: Colors.grey.shade100,
             shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-                spreadRadius: 2,
-              ),
-            ],
           ),
           child: Icon(
             Icons.lyrics_outlined,
-            size: 50,
+            size: 35,
             color: Colors.grey.shade400,
           ),
         ),
-        const SizedBox(height: 20),
-        const Text(
+        const SizedBox(height: 16),
+        Text(
           "No Lyrics Available",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+          style: GoogleFonts.poppins(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
             color: Colors.black87,
           ),
         ),
-        const SizedBox(height: 10),
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 30),
-          child: Text(
-            "We couldn't find lyrics for this audio. You can still enjoy listening to the beautiful recitation.",
-            style: TextStyle(
-              color: Colors.grey.shade600,
-              fontSize: 14,
-              height: 1.5,
-            ),
-            textAlign: TextAlign.center,
+        const SizedBox(height: 8),
+        Text(
+          "We couldn't find lyrics for this audio.",
+          style: GoogleFonts.poppins(
+            color: Colors.grey.shade500,
+            fontSize: 12,
+            height: 1.5,
           ),
+          textAlign: TextAlign.center,
         ),
       ],
     ),
@@ -1199,7 +1327,7 @@ class FullScreenPdfViewer extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: Theme.of(context).colorScheme.primary,
+        backgroundColor: const Color(0xFF0B3D2E),
       ),
       body: PDFView(
         filePath: pdfPath,

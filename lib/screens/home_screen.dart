@@ -53,10 +53,10 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
-  // Color scheme - updated for a modern aesthetic
-  static const Color primaryColor = Color(0xFF00875A); // Rich green
-  static const Color secondaryColor = Color(0xFF005C41); // Darker green
-  static const Color accentColor = Color(0xFF4ECDC4); // Teal accent
+  // Color scheme - dark green & white theme
+  static const Color primaryColor = Color(0xFF0B3D2E); // Dark green (user's image color)
+  static const Color secondaryColor = Color(0xFF0A5C3C); // Medium dark green
+  static const Color accentColor = Color(0xFF1A7A4A); // Lighter green accent
   static const Color backgroundColor = Color(0xFFF8F9FA); // Lighter background
   static const Color textPrimaryColor = Color(0xFF212529); // Darker text
   static const Color textSecondaryColor = Color(0xFF6C757D); // Medium gray text
@@ -477,7 +477,6 @@ class _HomeScreenState extends State<HomeScreen>
       key: _scaffoldKey,
       backgroundColor: backgroundColor,
       drawer: _buildBeautifulDrawer(),
-      bottomNavigationBar: _buildBottomNavigationBar(),
       body:
           _isRefreshing
               ? Container(
@@ -619,156 +618,152 @@ class _HomeScreenState extends State<HomeScreen>
 
   Widget _buildBeautifulDrawer() {
     return Drawer(
+      width: MediaQuery.of(context).size.width * 0.72,
       child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.teal.shade800, primaryColor],
-            stops: const [0.0, 0.8],
-          ),
-        ),
+        decoration: const BoxDecoration(color: Colors.white),
         child: Column(
           children: [
-            DrawerHeader(
-              decoration: const BoxDecoration(color: Colors.transparent),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+            // Compact dark green header
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.only(
+                top: MediaQuery.of(context).padding.top + 16,
+                bottom: 16,
+                left: 16,
+                right: 16,
+              ),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0B3D2E), Color(0xFF0A5C3C)],
+                ),
+              ),
+              child: Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.3),
-                          spreadRadius: 2,
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: CircleAvatar(
-                      radius: 32,
-                      backgroundColor: Colors.white,
-                      child: Image.asset(
-                        'assets/images/logo.png',
-                        height: 50,
-                        width: 50,
-                      ),
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: Colors.white,
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      height: 32,
+                      width: 32,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Kashmiri Marsiya',
-                    style: GoogleFonts.nunitoSans(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Kashmiri Marsiya',
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        Text(
+                          'Elegies & Recitations',
+                          style: GoogleFonts.poppins(
+                            color: Colors.white70,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
+            const SizedBox(height: 6),
+            // Menu items
             Expanded(
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(24),
-                    topRight: Radius.circular(24),
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                children: [
+                  _buildDrawerItem(
+                    icon: IconlyLight.home,
+                    title: 'Home',
+                    onTap: () => Navigator.pop(context),
                   ),
+                  _buildDrawerItem(
+                    icon: IconlyLight.document,
+                    title: 'Marsiya',
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(context, MaterialPageRoute(
+                        builder: (context) => const MarsiyaScreen(),
+                      ));
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: IconlyLight.paper,
+                    title: 'Noha',
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(context, MaterialPageRoute(
+                        builder: (context) => const NohaScreen(),
+                      ));
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: IconlyLight.user,
+                    title: 'Zakirs',
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(context, MaterialPageRoute(
+                        builder: (context) => const AllZakirsScreen(),
+                      ));
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: IconlyLight.user_1,
+                    title: 'Noha Khans',
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(context, MaterialPageRoute(
+                        builder: (context) => const AllNohaKhansScreen(),
+                      ));
+                    },
+                  ),
+                  Divider(height: 1, color: Colors.grey.shade100, indent: 16, endIndent: 16),
+                  _buildDrawerItem(
+                    icon: IconlyLight.info_circle,
+                    title: 'About Us',
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(context, MaterialPageRoute(
+                        builder: (context) => const AboutUsScreen(),
+                      ));
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: IconlyLight.message,
+                    title: 'Contact Us',
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(context, MaterialPageRoute(
+                        builder: (context) => const ContactUsScreen(),
+                      ));
+                    },
+                  ),
+                ],
+              ),
+            ),
+            // Footer
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Text(
+                '© 2025 ADTS Technologies',
+                style: GoogleFonts.poppins(
+                  fontSize: 10,
+                  color: Colors.grey.shade400,
+                  fontWeight: FontWeight.w400,
                 ),
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    _buildDrawerItem(
-                      icon: IconlyLight.home,
-                      title: 'Home',
-                      onTap: () => Navigator.pop(context),
-                    ),
-                    _buildDrawerItem(
-                      icon: IconlyLight.document,
-                      title: 'Marsiya',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const MarsiyaScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildDrawerItem(
-                      icon: IconlyLight.paper,
-                      title: 'Noha',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const NohaScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildDrawerItem(
-                      icon: IconlyLight.user,
-                      title: 'Zakirs',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const AllZakirsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildDrawerItem(
-                      icon: IconlyLight.user_1,
-                      title: 'Noha Khans',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const AllNohaKhansScreen(),
-                          ),
-                        );
-                      },
-                    ),
-
-                    _buildDrawerItem(
-                      icon: IconlyLight.info_circle,
-                      title: 'About Us',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const AboutUsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildDrawerItem(
-                      icon: IconlyLight.message,
-                      title: 'Contact Us',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const ContactUsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                textAlign: TextAlign.center,
               ),
             ),
           ],
@@ -782,197 +777,50 @@ class _HomeScreenState extends State<HomeScreen>
     required String title,
     required VoidCallback onTap,
   }) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-      leading: Icon(icon, color: primaryColor, size: 24),
-      title: Text(
-        title,
-        style: GoogleFonts.poppins(
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-          color: Colors.grey[800],
-        ),
-      ),
-      trailing: const Icon(
-        Icons.arrow_forward_ios,
-        color: primaryColor,
-        size: 16,
-      ),
+    return InkWell(
       onTap: onTap,
-    );
-  }
-
-  // Add a custom bottom navigation bar using IconlyLight icons
-  Widget _buildBottomNavigationBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [const Color(0xFFF0F0F0), Colors.white],
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-        ),
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF7B2CBF).withOpacity(0.15),
-            blurRadius: 15,
-            spreadRadius: 2,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _buildAnimatedNavItem(IconlyBold.home, IconlyLight.home, 'Home', 0),
-          _buildAnimatedNavItem(
-            IconlyBold.play,
-            IconlyLight.play,
-            'Marsiya',
-            1,
-          ),
-          _buildAnimatedNavItem(IconlyBold.voice, IconlyLight.voice, 'Noha', 2),
-          _buildAnimatedNavItem(
-            IconlyBold.search,
-            IconlyLight.search,
-            'Search',
-            3,
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Current active tab index
-  int _activeTabIndex = 0;
-
-  // Animated navigation item
-  Widget _buildAnimatedNavItem(
-    IconData activeIcon,
-    IconData inactiveIcon,
-    String label,
-    int index,
-  ) {
-    final bool isActive = _activeTabIndex == index;
-
-    // Colors for animation
-    final Color activeColor = const Color(0xFF7B2CBF); // Purple
-    final Color inactiveColor = Colors.grey.shade400;
-
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _activeTabIndex = index;
-        });
-
-        // Handle tab changes here
-        switch (index) {
-          case 1: // Marsiya
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const MarsiyaScreen()),
-            );
-            break;
-          case 2: // Noha
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const NohaScreen()),
-            );
-            break;
-          case 3: // Search
-            // Implement search functionality
-            break;
-        }
-      },
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
-          padding:
-              isActive
-                  ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8)
-                  : const EdgeInsets.all(0),
-          decoration: BoxDecoration(
-            color: isActive ? activeColor.withOpacity(0.1) : Colors.transparent,
-            borderRadius: BorderRadius.circular(30),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Animated icon with scaling effect
-              TweenAnimationBuilder(
-                tween: Tween<double>(
-                  begin: isActive ? 0.8 : 1.0,
-                  end: isActive ? 1.0 : 0.8,
-                ),
-                curve: Curves.easeOutBack,
-                duration: const Duration(milliseconds: 400),
-                builder: (context, value, child) {
-                  return Transform.scale(
-                    scale: value,
-                    child: ShaderMask(
-                      shaderCallback: (bounds) {
-                        return LinearGradient(
-                          colors:
-                              isActive
-                                  ? [activeColor, const Color(0xFF9747FF)]
-                                  : [inactiveColor, inactiveColor],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ).createShader(bounds);
-                      },
-                      child: Icon(
-                        isActive ? activeIcon : inactiveIcon,
-                        color: Colors.white, // Color is applied by shader mask
-                        size: 24,
-                      ),
-                    ),
-                  );
-                },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE8F5EE),
+                borderRadius: BorderRadius.circular(10),
               ),
-
-              // Animated text that shows/hides
-              ClipRect(
-                child: AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
-                  child: SizedBox(
-                    width: isActive ? null : 0,
-                    child: Padding(
-                      padding: EdgeInsets.only(left: isActive ? 8.0 : 0),
-                      child: Text(
-                        isActive ? label : '',
-                        style: GoogleFonts.poppins(
-                          color: activeColor,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  ),
+              child: Icon(icon, color: primaryColor, size: 17),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey[800],
                 ),
               ),
-            ],
-          ),
+            ),
+            Icon(Icons.chevron_right, color: Colors.grey.shade300, size: 18),
+          ],
         ),
       ),
     );
   }
+
+  // (Nav bar handled by MainNavigationScreen — removed duplicate here)
 
   // This is the exact implementation from the reference code
   Widget _buildCustomHeader() {
     return Container(
-      height: 220,
+      height: 210,
       width: double.infinity,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            Color.fromARGB(255, 105, 50, 144), // purple-ish
-            Color(0xFFa044ff),
+            Color(0xFF0B3D2E), // Dark green
+            Color(0xFF0A5C3C), // Medium dark green
           ],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -998,7 +846,7 @@ class _HomeScreenState extends State<HomeScreen>
 
           // 2) Row with menu & notifications icons
           Positioned(
-            top: 45,
+            top: 40,
             left: 16,
             right: 16,
             child: Row(
@@ -1012,8 +860,9 @@ class _HomeScreenState extends State<HomeScreen>
                           Scaffold.of(ctx).openDrawer(); // open the drawer
                         },
                         icon: const Icon(
-                          IconlyLight.category,
+                          Icons.menu_rounded,
                           color: Colors.white,
+                          size: 28,
                         ),
                       ),
                 ),
@@ -1049,7 +898,7 @@ class _HomeScreenState extends State<HomeScreen>
                     color: Colors.white,
                   ),
                 ),
-                const SizedBox(height: 20),
+                 const SizedBox(height: 12),
 
                 // Row of prayer times
                 Row(
@@ -1098,7 +947,7 @@ class _HomeScreenState extends State<HomeScreen>
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    backgroundColor: const Color(0xFF7B2CBF), // Purple
+                    backgroundColor: const Color(0xFF0B3D2E), // Dark green
                     duration: const Duration(seconds: 2),
                     behavior: SnackBarBehavior.floating,
                     margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -1153,10 +1002,10 @@ class _HomeScreenState extends State<HomeScreen>
           shaderCallback: (rect) {
             return LinearGradient(
               colors: const [
-                Color(0xFF7B2CBF), // Purple
-                Color(0xFF9747FF), // Light purple
-                Colors.blue,
-                Color(0xFF7B2CBF), // Purple again
+                Color(0xFF0B3D2E), // Dark green
+                Color(0xFF1A7A4A), // Light green
+                Color(0xFF0A5C3C), // Medium green
+                Color(0xFF0B3D2E), // Dark green again
               ],
               stops: [0.0, 0.3, 0.6, 1.0],
               begin: Alignment(-1.0 + 2 * value, 0),
@@ -1187,17 +1036,19 @@ class _HomeScreenState extends State<HomeScreen>
         Text(
           label,
           style: GoogleFonts.nunitoSans(
-            fontSize: 14,
+            fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: Colors.white.withOpacity(0.85),
+            letterSpacing: 0.3,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         Text(
           time,
           style: GoogleFonts.nunitoSans(
             fontSize: 13,
-            color: const Color.fromARGB(255, 255, 241, 241),
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
           ),
         ),
       ],
@@ -1218,7 +1069,7 @@ class _HomeScreenState extends State<HomeScreen>
                   width: 4,
                   height: 20,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF7B2CBF), // Purple
+                    color: const Color(0xFF0B3D2E), // Dark green
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1246,8 +1097,8 @@ class _HomeScreenState extends State<HomeScreen>
                   child: _buildEnhancedQuickAccessCard(
                     icon: IconlyBold.paper,
                     title: 'Marsiya',
-                    description: 'Explore elegies and poetry',
-                    color: const Color(0xFF7B2CBF), // Purple
+                    description: 'Explore Marisya Heritage',
+                    color: const Color(0xFF0B3D2E), // Dark green
                     onTap: () {
                       Navigator.push(
                         context,
@@ -1263,8 +1114,8 @@ class _HomeScreenState extends State<HomeScreen>
                   child: _buildEnhancedQuickAccessCard(
                     icon: IconlyBold.voice,
                     title: 'Noha',
-                    description: 'Discover lamentation hymns',
-                    color: const Color(0xFF2B6EFF), // Blue
+                    description: 'Explore Nohas',
+                    color: const Color(0xFF1A7A4A), // Green accent
                     onTap: () {
                       Navigator.push(
                         context,
@@ -2017,14 +1868,14 @@ class _HomeScreenState extends State<HomeScreen>
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Colors.purple.shade100, Colors.blue.shade100],
+                        colors: [const Color(0xFF0B3D2E).withOpacity(0.15), const Color(0xFF1A7A4A).withOpacity(0.1)],
                       ),
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: const Center(
                       child: CircularProgressIndicator(
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          Color(0xFF7B2CBF),
+                          Color(0xFF0B3D2E),
                         ),
                       ),
                     ),
@@ -2036,7 +1887,7 @@ class _HomeScreenState extends State<HomeScreen>
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Colors.purple.shade50, Colors.blue.shade50],
+                        colors: [const Color(0xFF0B3D2E).withOpacity(0.08), const Color(0xFF1A7A4A).withOpacity(0.05)],
                       ),
                       borderRadius: BorderRadius.circular(24),
                     ),
@@ -2128,7 +1979,7 @@ class _HomeScreenState extends State<HomeScreen>
                       width: 4,
                       height: 20,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF7B2CBF), // Purple accent
+                        color: const Color(0xFF0B3D2E), // Dark green accent
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -2159,7 +2010,7 @@ class _HomeScreenState extends State<HomeScreen>
                       Text(
                         "View All",
                         style: GoogleFonts.nunitoSans(
-                          color: const Color(0xFF7B2CBF),
+                          color: const Color(0xFF0B3D2E),
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
@@ -2167,7 +2018,7 @@ class _HomeScreenState extends State<HomeScreen>
                       const SizedBox(width: 4),
                       const Icon(
                         Icons.arrow_forward_ios,
-                        color: Color(0xFF7B2CBF),
+                        color: Color(0xFF0B3D2E),
                         size: 12,
                       ),
                     ],
@@ -2213,13 +2064,13 @@ class _HomeScreenState extends State<HomeScreen>
 
   // Build individual Marsiya Card - Clean & Beautiful Design
   Widget _buildMarsiyaCard(Map<String, dynamic> marsiya, int index) {
-    // Clean, modern color palette
+    // Green-themed color palette
     final List<List<Color>> cleanGradients = [
-      [const Color(0xFF6366F1), const Color(0xFF8B5CF6)], // Indigo-Purple
-      [const Color(0xFFEC4899), const Color(0xFFF97316)], // Pink-Orange
-      [const Color(0xFF06B6D4), const Color(0xFF3B82F6)], // Cyan-Blue
-      [const Color(0xFF10B981), const Color(0xFF059669)], // Emerald-Green
-      [const Color(0xFFF59E0B), const Color(0xFFEF4444)], // Amber-Red
+      [const Color(0xFF0B3D2E), const Color(0xFF0A5C3C)], // Dark green
+      [const Color(0xFF0A5C3C), const Color(0xFF1A7A4A)], // Medium green
+      [const Color(0xFF1A7A4A), const Color(0xFF2E9E64)], // Light green
+      [const Color(0xFF0D4F36), const Color(0xFF1A7A4A)], // Forest green
+      [const Color(0xFF083D28), const Color(0xFF0A5C3C)], // Deep green
     ];
 
     final gradientColors = cleanGradients[index % cleanGradients.length];
@@ -2674,12 +2525,12 @@ class _HomeScreenState extends State<HomeScreen>
 
   Color _getColorForIndex(int index) {
     final List<Color> colors = [
-      const Color(0xFF7B2CBF), // Purple
-      const Color(0xFF2C7BBF), // Blue
-      const Color(0xFF2CBF7B), // Green
-      const Color(0xFFBF7B2C), // Orange
-      const Color(0xFFBF2C7B), // Pink
-      const Color(0xFF7B2CBF), // Purple again
+      const Color(0xFF0B3D2E), // Dark green
+      const Color(0xFF0A5C3C), // Medium green
+      const Color(0xFF1A7A4A), // Light green
+      const Color(0xFF0D4F36), // Forest green
+      const Color(0xFF083D28), // Deep green
+      const Color(0xFF0B3D2E), // Dark green again
     ];
     return colors[index % colors.length];
   }
@@ -2910,225 +2761,40 @@ class _HomeScreenState extends State<HomeScreen>
 
   // Build footer section
   Widget _buildFooter() {
-    return Container(
-      margin: const EdgeInsets.only(top: 24, bottom: 24),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
       child: Column(
         children: [
-          Stack(
-            alignment: Alignment.center,
+          Row(
             children: [
-              // Background design
-              Container(
-                height: 180,
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      const Color.fromARGB(255, 41, 2, 75).withOpacity(0.8),
-                      const Color.fromARGB(255, 31, 3, 67).withOpacity(0.7),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.purple.withOpacity(0.3),
-                      blurRadius: 15,
-                      spreadRadius: 1,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
-                  child: Stack(
-                    children: [
-                      // Abstract pattern overlay
-                      Positioned(
-                        right: -30,
-                        bottom: -30,
-                        child: Container(
-                          width: 140,
-                          height: 140,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withOpacity(0.1),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: -20,
-                        top: -20,
-                        child: Container(
-                          width: 100,
-                          height: 100,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withOpacity(0.1),
-                          ),
-                        ),
-                      ),
-                      // Shimmering effect layer
-                      Positioned.fill(
-                        child: ShaderMask(
-                          shaderCallback: (rect) {
-                            return LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Colors.white.withOpacity(0.1),
-                                Colors.white.withOpacity(0.05),
-                                Colors.white.withOpacity(0.0),
-                              ],
-                            ).createShader(rect);
-                          },
-                          child: Container(color: Colors.white),
-                        ),
-                      ),
-
-                      // Tap indicator
-                      Positioned(
-                        bottom: 15,
-                        right: 15,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Visit',
-                                style: GoogleFonts.poppins(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              const Icon(
-                                IconlyLight.arrow_right_circle,
-                                color: Colors.white,
-                                size: 14,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              Expanded(child: Divider(color: Colors.grey.shade200, thickness: 1)),
+              const SizedBox(width: 12),
+              Text(
+                '✦',
+                style: TextStyle(color: Colors.grey.shade300, fontSize: 10),
               ),
-
-              // Content overlaid on top
-              GestureDetector(
-                onTap: () => _launchUrl('https://algodream.in'),
-                child: Column(
-                  children: [
-                    // Logo with glowing effect
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.white.withOpacity(0.8),
-                            blurRadius: 20,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/images/adts-circle.png',
-                          width: 70,
-                          height: 70,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    // Tagline with gradient
-                    ShaderMask(
-                      shaderCallback: (rect) {
-                        return LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.white, Colors.white.withOpacity(0.9)],
-                        ).createShader(rect);
-                      },
-                      child: Text(
-                        'Designed & Developed by',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w400,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    // Company name with dramatic styling
-                    Text(
-                      'ADTS',
-                      style: GoogleFonts.poppins(
-                        fontSize: 30,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 3.0,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black.withOpacity(0.3),
-                            offset: const Offset(0, 2),
-                            blurRadius: 4,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    // Website URL with sleek styling
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.3),
-                          width: 1,
-                        ),
-                      ),
-                      child: Text(
-                        'algodream.in',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(width: 12),
+              Expanded(child: Divider(color: Colors.grey.shade200, thickness: 1)),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Text(
-            '© 2025 AlgoDream Technical Services',
-            style: GoogleFonts.nunitoSans(
-              fontSize: 12,
-              color: textSecondaryColor,
+            'Designed, Developed & Maintained by ADTS Technologies',
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              color: Colors.grey.shade500,
               fontWeight: FontWeight.w400,
+              letterSpacing: 0.2,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '© 2025 All Rights Reserved',
+            style: GoogleFonts.poppins(
+              fontSize: 10,
+              color: Colors.grey.shade400,
+              fontWeight: FontWeight.w300,
             ),
             textAlign: TextAlign.center,
           ),
@@ -3136,6 +2802,8 @@ class _HomeScreenState extends State<HomeScreen>
       ),
     );
   }
+
+
 
   Future<void> _launchUrl(String url) async {
     if (await canLaunch(url)) {

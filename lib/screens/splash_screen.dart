@@ -63,8 +63,8 @@ class _SplashScreenState extends State<SplashScreen>
 
     // Background color animation
     _colorAnim = ColorTween(
-      begin: Colors.white,
-      end: const Color(0xFFF8F9FA),
+      begin: const Color(0xFF0B3D2E),
+      end: const Color(0xFF083D28),
     ).animate(
       CurvedAnimation(
         parent: _controller,
@@ -116,7 +116,7 @@ class _SplashScreenState extends State<SplashScreen>
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [const Color(0xFFF8F9FA), const Color(0xFFE9ECEF)],
+                colors: [const Color(0xFF0B3D2E), const Color(0xFF083D28)],
               ),
             ),
             child: Center(
@@ -159,10 +159,10 @@ class _SplashScreenState extends State<SplashScreen>
                           child: const Text(
                             'Kashmiri Marsiya',
                             style: TextStyle(
-                              color: Color.fromARGB(255, 0, 0, 0),
-                              fontSize: 36,
+                              color: Colors.white,
+                              fontSize: 24,
                               fontWeight: FontWeight.bold,
-                              letterSpacing: 1.2,
+                              letterSpacing: 1.0,
                             ),
                           ),
                         ),
@@ -184,10 +184,10 @@ class _SplashScreenState extends State<SplashScreen>
                           child: const Text(
                             'Elegance in Poetry',
                             style: TextStyle(
-                              color: Color(0xFF495057),
-                              fontSize: 16,
+                              color: Colors.white70,
+                              fontSize: 13,
                               fontWeight: FontWeight.w300,
-                              letterSpacing: 3.0,
+                              letterSpacing: 2.5,
                             ),
                           ),
                         ),
@@ -200,7 +200,7 @@ class _SplashScreenState extends State<SplashScreen>
                           height: 40,
                           child: CircularProgressIndicator(
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              const Color(0xFF6C63FF).withOpacity(0.8),
+                              Colors.white.withOpacity(0.8),
                             ),
                             strokeWidth: 2.0,
                           ),

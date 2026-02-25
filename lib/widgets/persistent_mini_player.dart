@@ -3,6 +3,7 @@ import 'package:just_audio/just_audio.dart';
 import 'dart:async';
 import 'package:marquee/marquee.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../screens/full_marsiya_audio_play.dart';
 import '../screens/full_noha_audio_play.dart';
 
@@ -60,7 +61,8 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 // Constants matching MainNavigationScreen values
 const double navBarHeight = 60.0;
-const Color primaryColor = Color(0xFF0D9051); // App green color
+const Color primaryColor = Color(0xFF0B3D2E);
+const Color primaryLight = Color(0xFF15A06B);
 
 class PersistentMiniPlayer extends StatefulWidget {
   const PersistentMiniPlayer({super.key});
@@ -110,7 +112,7 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
       _animationController.forward();
     }
 
-    // ✅ FIX: Add listeners to global ValueNotifiers for reactive updates
+    // Add listeners to global ValueNotifiers for reactive updates
     globalNohaTitle.addListener(_updateUI);
     globalNohaArtistName.addListener(_updateUI);
     globalNohaImageUrl.addListener(_updateUI);
@@ -124,22 +126,17 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
 
   void _updateUI() {
     if (mounted) {
-      setState(() {
-        // This will trigger a rebuild when global variables change
-        print("Mini-player rebuilding due to global variable change");
-      });
+      setState(() {});
     }
   }
 
   void _setupPlayerMonitoring() {
-    // Monitor both players to detect changes in active status
     _marsiyaPlayerStateSubscription = globalAudioPlayer.playerStateStream.listen(
       (state) {
         if (state.playing && _isNohaPlayerActive) {
-          // Marsiya player started playing, switch to it
           setState(() {
             _isNohaPlayerActive = false;
-            _setupPlayerListeners(); // Re-attach listeners to the active player
+            _setupPlayerListeners();
           });
         }
       },
@@ -149,62 +146,42 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
       state,
     ) {
       if (state.playing && !_isNohaPlayerActive) {
-        // Noha player started playing, switch to it
         setState(() {
           _isNohaPlayerActive = true;
-          _setupPlayerListeners(); // Re-attach listeners to the active player
+          _setupPlayerListeners();
         });
       }
     });
   }
 
   void _checkActivePlayer() {
-    // Check if Noha player has content
     final nohaSource = globalNohaPlayer.audioSource;
     final marsiyaSource = globalAudioPlayer.audioSource;
     final nohaPlaying = globalNohaPlayer.playing;
     final marsiyaPlaying = globalAudioPlayer.playing;
 
-    // If one is playing, use that one
     if (nohaPlaying && !marsiyaPlaying) {
       _isNohaPlayerActive = true;
     } else if (marsiyaPlaying && !nohaPlaying) {
       _isNohaPlayerActive = false;
-    }
-    // If both or neither are playing, check if they have content
-    else {
-      // If both have content, prefer the one more recently played or the noha player
+    } else {
       if (nohaSource != null && marsiyaSource != null) {
         _isNohaPlayerActive = nohaPlaying || !marsiyaPlaying;
       } else {
-        // Otherwise use the one that has content
         _isNohaPlayerActive = nohaSource != null;
       }
     }
-
-    // For debugging
-    print("Active player: ${_isNohaPlayerActive ? 'Noha' : 'Marsiya'}");
-    print("Noha player has content: ${nohaSource != null}");
-    print("Marsiya player has content: ${marsiyaSource != null}");
-    print("Noha player is playing: $nohaPlaying");
-    print("Marsiya player is playing: $marsiyaPlaying");
   }
 
   void _setupPlayerListeners() {
-    // Cancel any existing subscriptions
     _disposePlayerListeners();
 
-    // Subscribe to the active player's streams
     _positionSubscription = _player.positionStream.listen((pos) {
-      if (mounted) {
-        setState(() => _position = pos);
-      }
+      if (mounted) setState(() => _position = pos);
     });
 
     _durationSubscription = _player.durationStream.listen((dur) {
-      if (mounted) {
-        setState(() => _duration = dur ?? Duration.zero);
-      }
+      if (mounted) setState(() => _duration = dur ?? Duration.zero);
     });
 
     _playerStateSubscription = _player.playerStateStream.listen((playerState) {
@@ -213,7 +190,6 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
           _isPlaying = playerState.playing;
           _isBuffering =
               playerState.processingState == ProcessingState.buffering;
-          // Update animation controller based on playing state
           if (_isPlaying) {
             _animationController.forward();
           } else {
@@ -223,14 +199,12 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
       }
     });
 
-    // Subscribe to shuffle mode changes
     _shuffleModeEnabledSubscription = _player.shuffleModeEnabledStream.listen((
       enabled,
     ) {
       if (mounted) setState(() {});
     });
 
-    // Subscribe to loop mode changes
     _loopModeSubscription = _player.loopModeStream.listen((loopMode) {
       if (mounted) setState(() {});
     });
@@ -251,7 +225,6 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
     _nohaPlayerStateSubscription?.cancel();
     _animationController.dispose();
 
-    // ✅ FIX: Remove listeners to prevent memory leaks
     globalNohaTitle.removeListener(_updateUI);
     globalNohaArtistName.removeListener(_updateUI);
     globalNohaImageUrl.removeListener(_updateUI);
@@ -259,7 +232,6 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
     super.dispose();
   }
 
-  /// Format a [Duration] into mm:ss.
   String _formatDuration(Duration d) {
     final minutes = d.inMinutes.remainder(60).toString().padLeft(2, '0');
     final seconds = d.inSeconds.remainder(60).toString().padLeft(2, '0');
@@ -270,21 +242,17 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
     final audioSource = _player.audioSource;
     if (audioSource is UriAudioSource) {
       final tag = audioSource.tag as Map<String, dynamic>?;
-      // For noha player
       if (_isNohaPlayerActive) {
-        return tag?['nohaId']?.toString() ?? "1"; // Default to "1" if not found
+        return tag?['nohaId']?.toString() ?? "1";
       }
-      // For marsiya player
-      return tag?['audioId']?.toString() ?? "1"; // Default to "1" if not found
+      return tag?['audioId']?.toString() ?? "1";
     }
-    return "1"; // Default audio ID
+    return "1";
   }
 
   void _navigateToFullPlayer() {
-    // Get the current playing audio ID
     String audioId = _getAudioIdFromPlayer();
 
-    // Navigate to the appropriate player screen
     if (_isNohaPlayerActive) {
       navigatorKey.currentState?.push(
         MaterialPageRoute(
@@ -305,18 +273,13 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
 
   Future<void> _handleNextTrack() async {
     try {
-      // Check if we have a next track to play
       if (_player.hasNext) {
-        // Show loading indicator
         setState(() => _isBuffering = true);
-        // Seek to next track
         await _player.seekToNext();
-        // Update loading state
         if (mounted) setState(() => _isBuffering = false);
       } else {
-        // Optionally show a snackbar or toast that we're at the end of the playlist
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text('End of playlist reached'),
             duration: Duration(seconds: 1),
             behavior: SnackBarBehavior.floating,
@@ -324,39 +287,28 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
         );
       }
     } catch (e) {
-      // Handle error and update UI
       if (mounted) setState(() => _isBuffering = false);
-      print('Error seeking to next track: $e');
     }
   }
 
   Future<void> _handlePreviousTrack() async {
     try {
-      // If we're more than 3 seconds into the track, seek to beginning instead of previous track
       if (_position.inSeconds > 3) {
         await _player.seek(Duration.zero);
       } else if (_player.hasPrevious) {
-        // Show loading indicator
         setState(() => _isBuffering = true);
-        // Seek to previous track
         await _player.seekToPrevious();
-        // Update loading state
         if (mounted) setState(() => _isBuffering = false);
       } else {
-        // We're at the beginning of the playlist, just restart the current track
         await _player.seek(Duration.zero);
       }
     } catch (e) {
-      // Handle error and update UI
       if (mounted) setState(() => _isBuffering = false);
-      print('Error seeking to previous track: $e');
     }
   }
 
   void _closeMiniPlayer() {
-    // Hide the mini player
     showPersistentMiniPlayerNotifier.value = false;
-    // Optional: Pause playback when closing
     if (_isPlaying) {
       _player.pause();
     }
@@ -364,23 +316,15 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
 
   @override
   Widget build(BuildContext context) {
-    // Get bottom inset for proper spacing above nav bar
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
-    // Check both players to see if either has content
     final nohaHasContent = globalNohaPlayer.audioSource != null;
     final marsiyaHasContent = globalAudioPlayer.audioSource != null;
 
-    // If both have no content, don't show player
     if (!nohaHasContent && !marsiyaHasContent) {
       return const SizedBox.shrink();
     }
 
-    // Check player states
-    final nohaState = globalNohaPlayer.playerState;
-    final marsiyaState = globalAudioPlayer.playerState;
-
-    // Update active player flag based on current state
     if (_isNohaPlayerActive && !nohaHasContent) {
       _isNohaPlayerActive = false;
       _setupPlayerListeners();
@@ -389,7 +333,6 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
       _setupPlayerListeners();
     }
 
-    // Get the appropriate title, artist, and image based on the active player
     final title =
         _isNohaPlayerActive ? globalNohaTitle.value : globalTrackTitle;
     final artist =
@@ -400,10 +343,8 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
     return ValueListenableBuilder<bool>(
       valueListenable: showPersistentMiniPlayerNotifier,
       builder: (context, show, child) {
-        // If global flag is false, hide mini player
         if (!show) return const SizedBox.shrink();
 
-        // Also hide if no audio source is loaded or player is idle
         final audioSource = _player.audioSource;
         final playerState = _player.playerState;
         if (audioSource == null ||
@@ -411,7 +352,6 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
           return const SizedBox.shrink();
         }
 
-        // Get progress percentage for the progress bar
         final progress =
             _duration.inMilliseconds > 0
                 ? _position.inMilliseconds / _duration.inMilliseconds
@@ -419,329 +359,278 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
 
         return Container(
           height: 72,
-          margin: EdgeInsets.fromLTRB(4, 4, 4, navBarHeight + bottomInset + 8),
+          margin: EdgeInsets.fromLTRB(8, 4, 8, navBarHeight + bottomInset + 8),
           decoration: BoxDecoration(
-            color: const Color(0xFF1E1E1E), // Dark background matching nav bar
-            borderRadius: BorderRadius.circular(16),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.3),
+                color: primaryColor.withOpacity(0.10),
+                blurRadius: 16,
+                spreadRadius: 1,
+                offset: const Offset(0, 4),
+              ),
+              BoxShadow(
+                color: Colors.black.withOpacity(0.06),
                 blurRadius: 8,
                 spreadRadius: 0,
                 offset: const Offset(0, 2),
               ),
             ],
             border: Border.all(
-              color: primaryColor.withOpacity(0.4),
-              width: 1.5,
+              color: primaryColor.withOpacity(0.08),
+              width: 1,
             ),
           ),
           child: Material(
             color: Colors.transparent,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(17),
               child: Stack(
                 children: [
-                  // Main content area with interactive element
+                  // Main content
                   InkWell(
                     onTap: _navigateToFullPlayer,
-                    splashColor: primaryColor.withOpacity(0.1),
-                    highlightColor: Colors.white.withOpacity(0.05),
+                    splashColor: primaryColor.withOpacity(0.06),
+                    highlightColor: primaryColor.withOpacity(0.03),
                     child: Column(
                       children: [
-                        // Custom progress bar at the top with smoother corners
+                        // Progress bar at top
                         Container(
                           height: 3,
-                          margin: EdgeInsets.symmetric(
-                            horizontal: 0,
-                            vertical: 0,
-                          ),
                           decoration: BoxDecoration(
-                            color: Colors.grey.withOpacity(0.2),
+                            color: primaryColor.withOpacity(0.06),
                           ),
                           alignment: Alignment.centerLeft,
                           child: LayoutBuilder(
                             builder: (context, constraints) {
-                              return Container(
+                              return AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
                                 width: constraints.maxWidth * progress,
                                 height: 3,
                                 decoration: BoxDecoration(
-                                  color: primaryColor,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: primaryColor.withOpacity(0.4),
-                                      blurRadius: 3,
-                                      spreadRadius: 0,
-                                    ),
-                                  ],
+                                  gradient: const LinearGradient(
+                                    colors: [primaryColor, primaryLight],
+                                  ),
                                 ),
                               );
                             },
                           ),
                         ),
-                        // Main content of the mini player
+                        // Content row
                         Expanded(
-                          child: Row(
-                            children: [
-                              // Album image with rounded corners and subtle border
-                              Container(
-                                width: 54,
-                                height: 54,
-                                margin: const EdgeInsets.only(left: 8),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: primaryColor.withOpacity(0.4),
-                                    width: 1.5,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Row(
+                              children: [
+                                // Album art
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: primaryColor.withOpacity(0.12),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.2),
-                                      blurRadius: 4,
-                                      spreadRadius: 0,
-                                      offset: const Offset(0, 2),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: CachedNetworkImage(
+                                      imageUrl:
+                                          imageUrl ??
+                                          'https://algodream.in/admin/uploads/default_art.png',
+                                      fit: BoxFit.cover,
+                                      placeholder:
+                                          (context, url) => Container(
+                                            color: primaryColor.withOpacity(0.06),
+                                            child: Icon(
+                                              Icons.music_note_rounded,
+                                              color: primaryColor.withOpacity(0.4),
+                                              size: 22,
+                                            ),
+                                          ),
+                                      errorWidget:
+                                          (context, url, error) => Container(
+                                            color: primaryColor.withOpacity(0.06),
+                                            child: Icon(
+                                              Icons.music_note_rounded,
+                                              color: primaryColor.withOpacity(0.4),
+                                              size: 22,
+                                            ),
+                                          ),
                                     ),
-                                  ],
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: CachedNetworkImage(
-                                    imageUrl:
-                                        imageUrl ??
-                                        'https://algodream.in/admin/uploads/default_art.png',
-                                    fit: BoxFit.cover,
-                                    placeholder:
-                                        (context, url) => Container(
-                                          color: Colors.white.withOpacity(0.1),
-                                          child: Icon(
-                                            Icons.music_note,
-                                            color: primaryColor.withOpacity(
-                                              0.7,
-                                            ),
-                                            size: 30,
-                                          ),
-                                        ),
-                                    errorWidget:
-                                        (context, url, error) => Container(
-                                          color: Colors.white.withOpacity(0.1),
-                                          child: Icon(
-                                            Icons.music_note,
-                                            color: primaryColor.withOpacity(
-                                              0.7,
-                                            ),
-                                            size: 30,
-                                          ),
-                                        ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              // Track info: title and artist with improved text styling
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                const SizedBox(width: 12),
+                                // Track info
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      SizedBox(
+                                        height: 18,
+                                        child: Marquee(
+                                          text: title,
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF1A1A2E),
+                                            letterSpacing: 0.2,
+                                          ),
+                                          scrollAxis: Axis.horizontal,
+                                          blankSpace: 40.0,
+                                          velocity: 30.0,
+                                          pauseAfterRound: const Duration(
+                                            seconds: 2,
+                                          ),
+                                          startPadding: 0.0,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        artist,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                          color: primaryColor.withOpacity(0.65),
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 1),
+                                      Row(
+                                        children: [
+                                          Text(
+                                            _formatDuration(_position),
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w500,
+                                              color: Colors.grey.shade400,
+                                            ),
+                                          ),
+                                          Text(
+                                            " / ",
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 9,
+                                              color: Colors.grey.shade300,
+                                            ),
+                                          ),
+                                          Text(
+                                            _formatDuration(_duration),
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 9,
+                                              color: Colors.grey.shade400,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                // Controls
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    SizedBox(
-                                      height: 20,
-                                      child: Marquee(
-                                        text: title,
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.white,
-                                          letterSpacing: 0.3,
+                                    // Previous
+                                    _miniCtrlBtn(
+                                      icon: Icons.skip_previous_rounded,
+                                      onTap: _handlePreviousTrack,
+                                      size: 24,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    // Play/Pause - green circle
+                                    GestureDetector(
+                                      onTap: () async {
+                                        if (_isPlaying) {
+                                          await _player.pause();
+                                        } else {
+                                          if (_isNohaPlayerActive) {
+                                            coordPlayerPlayback(true);
+                                          } else {
+                                            coordPlayerPlayback(false);
+                                          }
+                                          await _player.play();
+                                        }
+                                      },
+                                      child: Container(
+                                        width: 42,
+                                        height: 42,
+                                        decoration: BoxDecoration(
+                                          gradient: const LinearGradient(
+                                            colors: [primaryColor, primaryLight],
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                          ),
+                                          shape: BoxShape.circle,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: primaryColor.withOpacity(0.25),
+                                              blurRadius: 10,
+                                              offset: const Offset(0, 3),
+                                            ),
+                                          ],
                                         ),
-                                        scrollAxis: Axis.horizontal,
-                                        blankSpace: 40.0,
-                                        velocity: 35.0,
-                                        pauseAfterRound: const Duration(
-                                          seconds: 1,
+                                        child: Center(
+                                          child: _isBuffering
+                                              ? const SizedBox(
+                                                  width: 18,
+                                                  height: 18,
+                                                  child: CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                    valueColor:
+                                                        AlwaysStoppedAnimation<Color>(
+                                                      Colors.white,
+                                                    ),
+                                                  ),
+                                                )
+                                              : Icon(
+                                                  _isPlaying
+                                                      ? Icons.pause_rounded
+                                                      : Icons.play_arrow_rounded,
+                                                  color: Colors.white,
+                                                  size: 26,
+                                                ),
                                         ),
-                                        startPadding: 0.0,
                                       ),
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      artist,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w400,
-                                        color: primaryColor.withOpacity(0.9),
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
+                                    const SizedBox(width: 4),
+                                    // Next
+                                    _miniCtrlBtn(
+                                      icon: Icons.skip_next_rounded,
+                                      onTap: _handleNextTrack,
+                                      size: 24,
                                     ),
-                                    // Progress text with improved styling
-                                    Row(
-                                      children: [
-                                        Text(
-                                          _formatDuration(_position),
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w500,
-                                            color: Colors.grey[400],
-                                          ),
-                                        ),
-                                        Text(
-                                          " / ",
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            color: Colors.grey[600],
-                                          ),
-                                        ),
-                                        Text(
-                                          _formatDuration(_duration),
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            color: Colors.grey[400],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                    const SizedBox(width: 2),
                                   ],
                                 ),
-                              ),
-                              // Enhanced playback controls with better visual effects
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  // Previous button with ripple effect
-                                  ClipOval(
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: InkWell(
-                                        splashColor: primaryColor.withOpacity(
-                                          0.2,
-                                        ),
-                                        onTap: _handlePreviousTrack,
-                                        child: Container(
-                                          padding: EdgeInsets.all(8),
-                                          child: Icon(
-                                            Icons.skip_previous_rounded,
-                                            color: Colors.white,
-                                            size: 28,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  // Play/Pause button with animation
-                                  Container(
-                                    width: 42,
-                                    height: 42,
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: primaryColor,
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: primaryColor.withOpacity(0.3),
-                                          blurRadius: 8,
-                                          spreadRadius: 0,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: InkWell(
-                                        borderRadius: BorderRadius.circular(21),
-                                        splashColor: Colors.white.withOpacity(
-                                          0.2,
-                                        ),
-                                        onTap: () async {
-                                          if (_isPlaying) {
-                                            await _player.pause();
-                                          } else {
-                                            // Ensure the other player is paused before playing
-                                            if (_isNohaPlayerActive) {
-                                              coordPlayerPlayback(true);
-                                            } else {
-                                              coordPlayerPlayback(false);
-                                            }
-                                            await _player.play();
-                                          }
-                                        },
-                                        child: Center(
-                                          child:
-                                              _isBuffering
-                                                  ? SizedBox(
-                                                    width: 20,
-                                                    height: 20,
-                                                    child: CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      valueColor:
-                                                          AlwaysStoppedAnimation<
-                                                            Color
-                                                          >(Colors.white),
-                                                    ),
-                                                  )
-                                                  : AnimatedIcon(
-                                                    icon:
-                                                        AnimatedIcons
-                                                            .play_pause,
-                                                    progress:
-                                                        _animationController,
-                                                    color: Colors.white,
-                                                    size: 28,
-                                                  ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  // Next button with ripple effect
-                                  ClipOval(
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: InkWell(
-                                        splashColor: primaryColor.withOpacity(
-                                          0.2,
-                                        ),
-                                        onTap: _handleNextTrack,
-                                        child: Container(
-                                          padding: EdgeInsets.all(8),
-                                          child: Icon(
-                                            Icons.skip_next_rounded,
-                                            color: Colors.white,
-                                            size: 28,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                ],
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  // Close button positioned in the top-right corner
+                  // Close button
                   Positioned(
-                    top: 4,
-                    right: 4,
-                    child: ClipOval(
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: _closeMiniPlayer,
-                          splashColor: Colors.red.withOpacity(0.2),
-                          child: Container(
-                            padding: EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.4),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.close,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                          ),
+                    top: 5,
+                    right: 5,
+                    child: GestureDetector(
+                      onTap: _closeMiniPlayer,
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade200,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.close_rounded,
+                          color: Colors.grey.shade500,
+                          size: 13,
                         ),
                       ),
                     ),
@@ -752,6 +641,28 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
           ),
         );
       },
+    );
+  }
+
+  Widget _miniCtrlBtn({
+    required IconData icon,
+    required VoidCallback onTap,
+    required double size,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(
+            icon,
+            color: primaryColor,
+            size: size,
+          ),
+        ),
+      ),
     );
   }
 }

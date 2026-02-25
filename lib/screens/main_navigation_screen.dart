@@ -118,83 +118,68 @@ class MainNavigationScreenState extends State<MainNavigationScreen>
     const SearchScreen(),
   ];
 
-  // Theme colors for the navigation
-  static const Color primaryColor = Color(0xFF696083); // Grayish purple
-  static const Color secondaryColor = Color(
-    0xFF837D9B,
-  ); // Lighter grayish purple
-  static const Color accentColor = Color(0xFF7B8C9E); // Grayish blue
+  // Theme colors for the navigation - dark green & white theme
+  static const Color primaryColor = Color(0xFF0B3D2E); // Dark green
+  static const Color secondaryColor = Color(0xFF0A5C3C); // Medium dark green
+  static const Color accentColor = Color(0xFF1A7A4A); // Light green accent
   static const Color backgroundColor = Colors.white;
   static const double navBarHeight = 64.0; // Reduced height
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).padding.bottom;
     return Scaffold(
       drawer: _buildSideDrawer(),
+      drawerEnableOpenDragGesture: false,
       body: IndexedStack(index: _currentIndex, children: _screens),
-      extendBody: true,
       bottomNavigationBar: Container(
-        height:
-            navBarHeight +
-            (bottomInset * 0.2), // Reduced height with bottom inset
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              const Color(0xFFF5F5F7),
-              const Color(0xFFEEEFF2),
-            ], // More grayish
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-          borderRadius: BorderRadius.circular(25),
+          color: Colors.white,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08), // More subtle shadow
-              blurRadius: 15,
-              spreadRadius: 1,
-              offset: const Offset(0, 3),
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 8,
+              offset: const Offset(0, -2),
             ),
           ],
+          border: Border(
+            top: BorderSide(
+              color: Colors.grey.shade200,
+              width: 1,
+            ),
+          ),
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(25),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5), // Less blur
-            child: Padding(
-              padding: EdgeInsets.only(
-                bottom: bottomInset * 0.1,
-              ), // Less padding
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _buildEnhancedNavItem(
-                    0,
-                    IconlyBold.home,
-                    IconlyLight.home,
-                    'Home',
-                  ),
-                  _buildEnhancedNavItem(
-                    1,
-                    IconlyBold.document,
-                    IconlyLight.document,
-                    'Marsiya',
-                  ),
-                  _buildEnhancedNavItem(
-                    2,
-                    IconlyBold.play,
-                    IconlyLight.play,
-                    'Noha',
-                  ),
-                  _buildEnhancedNavItem(
-                    3,
-                    IconlyBold.search,
-                    IconlyLight.search,
-                    'Search',
-                  ),
-                ],
-              ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: navBarHeight,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _buildEnhancedNavItem(
+                  0,
+                  IconlyBold.home,
+                  IconlyLight.home,
+                  'Home',
+                ),
+                _buildEnhancedNavItem(
+                  1,
+                  IconlyBold.document,
+                  IconlyLight.document,
+                  'Marsiya',
+                ),
+                _buildEnhancedNavItem(
+                  2,
+                  IconlyBold.play,
+                  IconlyLight.play,
+                  'Noha',
+                ),
+                _buildEnhancedNavItem(
+                  3,
+                  IconlyBold.search,
+                  IconlyLight.search,
+                  'Search',
+                ),
+              ],
             ),
           ),
         ),
@@ -214,78 +199,36 @@ class MainNavigationScreenState extends State<MainNavigationScreen>
       child: GestureDetector(
         onTap: () => _switchTab(index),
         behavior: HitTestBehavior.opaque,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 2), // Less padding
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Animated icon with scaling and rotation
-              AnimatedBuilder(
-                animation: Listenable.merge([
-                  _scaleAnimations[index],
-                  _rotationAnimations[index],
-                ]),
-                builder: (context, child) {
-                  return Transform.scale(
-                    scale: isSelected ? _scaleAnimations[index].value : 1.0,
-                    child: Transform.rotate(
-                      angle: isSelected ? _rotationAnimations[index].value : 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(
-                          7,
-                        ), // Smaller icon container
-                        decoration: BoxDecoration(
-                          gradient:
-                              isSelected
-                                  ? LinearGradient(
-                                    colors: [primaryColor, secondaryColor],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  )
-                                  : null,
-                          color: isSelected ? null : Colors.transparent,
-                          shape: BoxShape.circle,
-                          boxShadow:
-                              isSelected
-                                  ? [
-                                    BoxShadow(
-                                      color: primaryColor.withOpacity(
-                                        0.2,
-                                      ), // Reduced shadow opacity
-                                      blurRadius: 6,
-                                      spreadRadius: 0,
-                                      offset: const Offset(0, 1),
-                                    ),
-                                  ]
-                                  : null,
-                        ),
-                        child: Icon(
-                          isSelected ? activeIcon : inactiveIcon,
-                          color:
-                              isSelected ? Colors.white : Colors.grey.shade400,
-                          size: 25, // Smaller icon size
-                        ),
-                      ),
-                    ),
-                  );
-                },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: isSelected ? primaryColor.withOpacity(0.12) : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
               ),
-
-              const SizedBox(height: 1), // Less space between icon and text
-              // Text with animated color change
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 200),
-                style: GoogleFonts.poppins(
-                  fontSize: 12, // Smaller text
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected ? primaryColor : Colors.grey.shade500,
-                  letterSpacing: 0.1,
-                ),
-                child: Text(label),
+              child: Icon(
+                isSelected ? activeIcon : inactiveIcon,
+                color: isSelected ? primaryColor : Colors.grey.shade400,
+                size: 24,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 2),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 200),
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                color: isSelected ? primaryColor : Colors.grey.shade500,
+                letterSpacing: 0.1,
+              ),
+              child: Text(label),
+            ),
+          ],
         ),
       ),
     );
@@ -294,15 +237,8 @@ class MainNavigationScreenState extends State<MainNavigationScreen>
   Widget _buildSideDrawer() {
     return Drawer(
       child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              const Color(0xFFF5F5F7),
-              const Color(0xFFEEEFF2),
-            ], // More grayish to match nav bar
-          ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
         ),
         child: Column(
           children: [
@@ -313,8 +249,8 @@ class MainNavigationScreenState extends State<MainNavigationScreen>
                   end: Alignment.bottomRight,
                   colors: [
                     primaryColor,
-                    Color(0xFF7A778A),
-                  ], // More subtle gradient
+                    Color(0xFF0A5C3C), // Medium dark green
+                  ],
                 ),
               ),
               child: Column(
@@ -378,15 +314,15 @@ class MainNavigationScreenState extends State<MainNavigationScreen>
                 gradient: const LinearGradient(
                   colors: [
                     primaryColor,
-                    Color(0xFF7A778A),
-                  ], // Match drawer header gradient
+                    Color(0xFF0A5C3C), // Medium dark green
+                  ],
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                 ),
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.08), // More subtle shadow
+                    color: Colors.black.withOpacity(0.08),
                     blurRadius: 8,
                     spreadRadius: 0,
                     offset: const Offset(0, 3),
@@ -431,12 +367,12 @@ class MainNavigationScreenState extends State<MainNavigationScreen>
           gradient:
               isSelected
                   ? const LinearGradient(
-                    colors: [primaryColor, Color(0xFF7A778A)],
+                    colors: [primaryColor, Color(0xFF0A5C3C)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   )
                   : null,
-          color: isSelected ? null : Colors.grey.shade200,
+          color: isSelected ? null : const Color(0xFFE8F5EE),
           borderRadius: BorderRadius.circular(12),
           boxShadow:
               isSelected
@@ -452,7 +388,7 @@ class MainNavigationScreenState extends State<MainNavigationScreen>
         ),
         child: Icon(
           icon,
-          color: isSelected ? Colors.white : Colors.grey[700],
+          color: isSelected ? Colors.white : primaryColor,
           size: 16,
         ),
       ),

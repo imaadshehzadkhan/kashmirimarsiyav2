@@ -13,7 +13,7 @@ import 'dart:ui' as ui;
 
 class FullMarsiyaScreen extends StatefulWidget {
   const FullMarsiyaScreen({super.key});
-  static const Color accentTeal = Color(0xFF008F41);
+  static const Color accentTeal = Color(0xFF0B3D2E);
   static const Color bgColor = Color(0xFFF2F7F7);
   @override
   State<FullMarsiyaScreen> createState() => _FullMarsiyaScreenState();
@@ -165,76 +165,66 @@ class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
     }
   }
 
-  // Build the search bar
   Widget _buildSearchBar() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      height: 40,
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       decoration: BoxDecoration(
         color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
+            blurRadius: 6,
             offset: const Offset(0, 2),
           ),
         ],
       ),
       child: TextField(
         controller: _searchController,
+        style: GoogleFonts.poppins(
+          color: Colors.grey.shade800,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
         decoration: InputDecoration(
           hintText: 'Search by title or author...',
-          hintStyle: GoogleFonts.nunitoSans(
+          hintStyle: GoogleFonts.poppins(
             color: Colors.grey.shade400,
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
+            fontSize: 12,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             IconlyLight.search,
-            color: FullMarsiyaScreen.accentTeal,
-            size: 22,
+            color: FullMarsiyaScreen.accentTeal.withOpacity(0.6),
+            size: 18,
           ),
-          suffixIcon:
-              _searchQuery.isNotEmpty
-                  ? IconButton(
-                    icon: const Icon(
-                      IconlyBold.close_square,
-                      color: FullMarsiyaScreen.accentTeal,
-                      size: 20,
-                    ),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() {
-                        _searchQuery = '';
-                      });
-                    },
-                  )
-                  : null,
+          suffixIcon: _searchQuery.isNotEmpty
+              ? IconButton(
+                  icon: Icon(Icons.clear, color: Colors.grey.shade400, size: 16),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() { _searchQuery = ''; });
+                  },
+                )
+              : null,
           filled: true,
-          fillColor: Colors.grey.shade50,
-          contentPadding: const EdgeInsets.symmetric(
-            vertical: 12,
-            horizontal: 20,
-          ),
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
-            borderSide: BorderSide(color: Colors.grey.shade200),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
-            borderSide: const BorderSide(
-              color: FullMarsiyaScreen.accentTeal,
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(
+              color: FullMarsiyaScreen.accentTeal.withOpacity(0.3),
               width: 1.5,
             ),
           ),
-        ),
-        style: GoogleFonts.nunitoSans(
-          color: Colors.grey.shade800,
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
         ),
       ),
     );
@@ -324,216 +314,117 @@ class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
     );
   }
 
-  // Build a single PDF list item
   Widget _buildMarsiyaItem(Map<String, dynamic> item) {
     String displayAuthor = "";
-    if (item['manual_author'] != null &&
-        item['manual_author'].toString().isNotEmpty) {
+    if (item['manual_author'] != null && item['manual_author'].toString().isNotEmpty) {
       displayAuthor = item['manual_author'];
-    } else if (item['author_id'] != null &&
-        item['author_id'].toString() == "1") {
+    } else if (item['author_id'] != null && item['author_id'].toString() == "1") {
       displayAuthor = item['author_name'] ?? "Askery";
     } else {
       displayAuthor = item['author_name'] ?? "Unknown";
     }
 
     String displayTitle = item['title']?.toString() ?? '';
-    if (displayTitle.isEmpty) {
-      displayTitle = "Untitled Marsiya";
-    }
+    if (displayTitle.isEmpty) displayTitle = "Untitled Marsiya";
 
     String formattedDate = formatDate(item['uploaded_date'] ?? "");
     String views = item['views']?.toString() ?? "0";
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0xFF9747FF).withOpacity(0.12),
-            blurRadius: 15,
-            spreadRadius: 1,
-            offset: const Offset(0, 6),
-          ),
-          BoxShadow(
-            color: Colors.white.withOpacity(0.7),
-            blurRadius: 8,
-            spreadRadius: 1,
-            offset: const Offset(-3, -3),
-          ),
-        ],
-        border: Border.all(color: Color(0xFF9747FF).withOpacity(0.05)),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
         child: Material(
           color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
           child: InkWell(
             onTap: () => _onItemTap(item),
-            splashColor: Color(0xFF9747FF).withOpacity(0.1),
-            highlightColor: Color(0xFF9747FF).withOpacity(0.05),
+            borderRadius: BorderRadius.circular(14),
+            splashColor: FullMarsiyaScreen.accentTeal.withOpacity(0.08),
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(10),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // PDF Icon with rich gradient
                   Hero(
                     tag: 'pdf_icon_${item['id'] ?? DateTime.now().toString()}',
                     child: Container(
-                      width: 50,
-                      height: 50,
+                      width: 40,
+                      height: 40,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Color(0xFF9747FF),
-                            Color(0xFF7E42D9),
-                            Color(0xFF6B38C1),
-                          ],
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF0B3D2E), Color(0xFF0A5C3C)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Color(0xFF9747FF).withOpacity(0.25),
-                            blurRadius: 12,
-                            spreadRadius: 0,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Center(
-                        child: Icon(
-                          IconlyLight.document,
-                          color: Colors.white,
-                          size: 20,
-                        ),
+                        child: Icon(IconlyLight.document, color: Colors.white, size: 18),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
-
-                  // Content section with improved typography
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Title with improved typography
                         Text(
                           displayTitle,
                           style: GoogleFonts.notoNastaliqUrdu(
                             fontWeight: FontWeight.bold,
-                            fontSize: 17,
-                            height: 1.8,
-                            color: const Color(0xFF2D3748),
+                            fontSize: 13,
+                            height: 1.7,
+                            color: const Color(0xFF2D3A3A),
                           ),
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textDirection: ui.TextDirection.rtl,
                           textAlign: TextAlign.right,
                         ),
-                        const SizedBox(height: 10),
-
-                        // Author badge with purple theme
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Color(0xFF9747FF).withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: Color(0xFF9747FF).withOpacity(0.1),
-                              width: 1.0,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                IconlyLight.profile,
-                                size: 12,
-                                color: Color(0xFF9747FF),
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  displayAuthor != "null"
-                                      ? displayAuthor
-                                      : "Unknown",
-                                  style: GoogleFonts.poppins(
-                                    color: Color(0xFF9747FF).withOpacity(0.9),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // Info row with colorful chips
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
+                        const SizedBox(height: 2),
+                        Row(
                           children: [
-                            _buildInfoChip(
-                              IconlyLight.calendar,
-                              formattedDate,
-                              Colors.orange.shade400,
+                            Icon(IconlyLight.profile, size: 10, color: FullMarsiyaScreen.accentTeal.withOpacity(0.7)),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                displayAuthor != "null" ? displayAuthor : "Unknown",
+                                style: GoogleFonts.poppins(
+                                  color: FullMarsiyaScreen.accentTeal.withOpacity(0.8),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                            _buildInfoChip(
-                              IconlyLight.show,
-                              "$views views",
-                              Colors.blue.shade400,
-                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            _buildInfoChip(IconlyLight.calendar, formattedDate, FullMarsiyaScreen.accentTeal),
+                            const SizedBox(width: 6),
+                            _buildInfoChip(IconlyLight.show, "$views", FullMarsiyaScreen.accentTeal),
                           ],
                         ),
                       ],
                     ),
                   ),
-
-                  // Read/View button with beautiful styling
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Color.fromARGB(255, 241, 238, 245).withOpacity(0.7),
-                          Color.fromARGB(255, 248, 245, 253),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Color.fromARGB(
-                            255,
-                            250,
-                            250,
-                            250,
-                          ).withOpacity(0.2),
-                          blurRadius: 8,
-                          spreadRadius: 0,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        IconlyLight.arrow_right_circle,
-                        color: Color.fromARGB(255, 146, 80, 232),
-                        size: 25,
-                      ),
-                    ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    IconlyLight.arrow_right_2,
+                    color: FullMarsiyaScreen.accentTeal.withOpacity(0.4),
+                    size: 18,
                   ),
                 ],
               ),
@@ -545,28 +436,21 @@ class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
   }
 
   Widget _buildInfoChip(IconData icon, String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: color),
-          const SizedBox(width: 4),
-          Text(
-            text,
-            style: GoogleFonts.nunitoSans(
-              color: color.withOpacity(0.8),
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-            ),
-            overflow: TextOverflow.ellipsis,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 10, color: color.withOpacity(0.5)),
+        const SizedBox(width: 2),
+        Text(
+          text,
+          style: GoogleFonts.poppins(
+            color: color.withOpacity(0.6),
+            fontSize: 9,
+            fontWeight: FontWeight.w500,
           ),
-        ],
-      ),
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
     );
   }
 
@@ -714,82 +598,67 @@ class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: FullMarsiyaScreen.bgColor,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.white,
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            children: [
-              Text(
-                'مکمل مرثیہ',
-                style: GoogleFonts.notoNastaliqUrdu(
-                  color: FullMarsiyaScreen.accentTeal,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                  height: 1.9,
-                ),
-                textDirection: ui.TextDirection.rtl,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '- Full Marsiya PDF',
-                style: GoogleFonts.nunitoSans(
-                  color: const Color(0xFF2D3748),
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ),
-        leading: IconButton(
-          icon: const Icon(
-            IconlyLight.arrow_left,
-            color: FullMarsiyaScreen.accentTeal,
-            size: 26,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: FullMarsiyaScreen.accentTeal,
-          indicatorWeight: 3,
-          labelColor: FullMarsiyaScreen.accentTeal,
-          unselectedLabelColor: Colors.grey.shade600,
-          labelStyle: GoogleFonts.nunitoSans(
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          ),
-          tabs: [
-            Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(IconlyLight.document, size: 16),
-                  const SizedBox(width: 4),
-                  Text('All PDFs', style: const TextStyle(height: 1)),
-                ],
-              ),
-            ),
-            Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(IconlyLight.time_circle, size: 16),
-                  const SizedBox(width: 4),
-                  Text('Recently Uploaded', style: const TextStyle(height: 1)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
       body: SafeArea(
         child: Column(
           children: [
+            // Custom compact header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.08),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: IconButton(
+                      icon: const Icon(IconlyLight.arrow_left_2, color: FullMarsiyaScreen.accentTeal, size: 18),
+                      padding: EdgeInsets.zero,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'مکمل مرثیہ',
+                          style: GoogleFonts.notoNastaliqUrdu(
+                            color: FullMarsiyaScreen.accentTeal,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            height: 1.8,
+                          ),
+                          textDirection: ui.TextDirection.rtl,
+                        ),
+                        Text(
+                          'Full Marsiya PDF',
+                          style: GoogleFonts.poppins(
+                            color: FullMarsiyaScreen.accentTeal.withOpacity(0.7),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
             // Search bar
             _buildSearchBar(),
+            // Split pill tabs
+            _buildPillTabs(),
             // Pull-to-refresh indicator
             _buildRefreshIndicator(),
             // Main content
@@ -811,9 +680,7 @@ class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
                           child: ListView.builder(
                             controller: _scrollController,
                             padding: const EdgeInsets.all(16),
-                            physics: const AlwaysScrollableScrollPhysics(
-                              parent: BouncingScrollPhysics(),
-                            ),
+                            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                             itemCount: filteredPdfList.length,
                             itemBuilder: (context, index) {
                               final item = filteredPdfList[index];
@@ -822,9 +689,7 @@ class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
                                 duration: const Duration(milliseconds: 500),
                                 child: SlideAnimation(
                                   verticalOffset: 50.0,
-                                  child: FadeInAnimation(
-                                    child: _buildMarsiyaItem(item),
-                                  ),
+                                  child: FadeInAnimation(child: _buildMarsiyaItem(item)),
                                 ),
                               );
                             },
@@ -845,9 +710,7 @@ class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
                           child: ListView.builder(
                             controller: _scrollController,
                             padding: const EdgeInsets.all(16),
-                            physics: const AlwaysScrollableScrollPhysics(
-                              parent: BouncingScrollPhysics(),
-                            ),
+                            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                             itemCount: recentlyUploadedPdfList.length,
                             itemBuilder: (context, index) {
                               final item = recentlyUploadedPdfList[index];
@@ -856,9 +719,7 @@ class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
                                 duration: const Duration(milliseconds: 500),
                                 child: SlideAnimation(
                                   verticalOffset: 50.0,
-                                  child: FadeInAnimation(
-                                    child: _buildMarsiyaItem(item),
-                                  ),
+                                  child: FadeInAnimation(child: _buildMarsiyaItem(item)),
                                 ),
                               );
                             },
@@ -869,6 +730,60 @@ class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPillTabs() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      height: 34,
+      child: Row(
+        children: [
+          _buildPillTab(0, 'All PDFs', IconlyLight.document),
+          const SizedBox(width: 6),
+          _buildPillTab(1, 'Recent', IconlyLight.time_circle),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPillTab(int index, String title, IconData icon) {
+    final isActive = _tabController.index == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          _tabController.animateTo(index);
+          setState(() {});
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 34,
+          decoration: BoxDecoration(
+            color: isActive ? FullMarsiyaScreen.accentTeal : Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isActive ? FullMarsiyaScreen.accentTeal : Colors.grey.shade300,
+              width: 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 13, color: isActive ? Colors.white : Colors.grey.shade600),
+              const SizedBox(width: 4),
+              Text(
+                title,
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                  color: isActive ? Colors.white : Colors.grey.shade600,
+                  height: 1,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -944,142 +859,146 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.title,
-          style: GoogleFonts.notoNastaliqUrdu(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            height: 1.9,
-          ),
-          overflow: TextOverflow.ellipsis,
-          textDirection: ui.TextDirection.rtl,
-        ),
-        backgroundColor: FullMarsiyaScreen.accentTeal,
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(IconlyBold.send),
-            onPressed: _sharePdf,
-            tooltip: 'Share',
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          if (_isLoading)
-            const Center(
-              child: CircularProgressIndicator(
-                color: FullMarsiyaScreen.accentTeal,
-              ),
-            )
-          else if (_localPath != null)
-            PDFView(
-              filePath: _localPath!,
-              enableSwipe: true,
-              swipeHorizontal: false,
-              autoSpacing: true,
-              pageFling: true,
-              onRender: (pages) {
-                setState(() {
-                  _totalPages = pages!;
-                  _isInitialized = true;
-                });
-              },
-              onViewCreated: (PDFViewController controller) {
-                _pdfViewController = controller;
-              },
-              onPageChanged: (int? page, int? total) {
-                if (page != null) {
-                  setState(() {
-                    _currentPage = page + 1;
-                  });
-                }
-              },
-            )
-          else
-            Center(
-              child: Text(
-                'Failed to load PDF',
-                style: GoogleFonts.nunitoSans(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade800,
-                ),
-              ),
-            ),
-          if (_isInitialized)
-            Positioned(
-              bottom: 20,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.6),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'Page $_currentPage of $_totalPages',
-                    style: GoogleFonts.nunitoSans(
+      backgroundColor: FullMarsiyaScreen.bgColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Custom compact header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
                       color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.08),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: IconButton(
+                      icon: const Icon(IconlyLight.arrow_left_2, color: FullMarsiyaScreen.accentTeal, size: 18),
+                      padding: EdgeInsets.zero,
+                      onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
-                ),
-              ),
-            ),
-        ],
-      ),
-      floatingActionButton:
-          _isInitialized
-              ? Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FloatingActionButton.small(
-                    onPressed: () {
-                      if (_currentPage > 1) {
-                        _pdfViewController.setPage(_currentPage - 2);
-                      }
-                    },
-                    backgroundColor: FullMarsiyaScreen.accentTeal,
-                    foregroundColor: Colors.white,
-                    heroTag: 'prevPage',
-                    child: const Icon(IconlyLight.arrow_up_2),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      style: GoogleFonts.notoNastaliqUrdu(
+                        color: FullMarsiyaScreen.accentTeal,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        height: 1.8,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: ui.TextDirection.rtl,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  FloatingActionButton.small(
-                    onPressed: () {
-                      if (_currentPage < _totalPages) {
-                        _pdfViewController.setPage(_currentPage);
-                      }
-                    },
-                    backgroundColor: FullMarsiyaScreen.accentTeal,
-                    foregroundColor: Colors.white,
-                    heroTag: 'nextPage',
-                    child: const Icon(IconlyLight.arrow_down_2),
-                  ),
-                  const SizedBox(height: 8),
-                  FloatingActionButton(
-                    onPressed: () {
-                      // Zoom not directly supported in flutter_pdfview
-                      // We can implement custom zoom in future
-                    },
-                    backgroundColor: FullMarsiyaScreen.accentTeal,
-                    foregroundColor: Colors.white,
-                    heroTag: 'zoom',
-                    child: const Icon(IconlyBold.show),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.06),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: IconButton(
+                      icon: Icon(IconlyBold.send, color: FullMarsiyaScreen.accentTeal, size: 16),
+                      padding: EdgeInsets.zero,
+                      onPressed: _sharePdf,
+                      tooltip: 'Share',
+                    ),
                   ),
                 ],
-              )
-              : null,
+              ),
+            ),
+            // PDF content
+            Expanded(
+              child: Stack(
+                children: [
+                  if (_isLoading)
+                    const Center(
+                      child: CircularProgressIndicator(color: FullMarsiyaScreen.accentTeal),
+                    )
+                  else if (_localPath != null)
+                    PDFView(
+                      filePath: _localPath!,
+                      enableSwipe: true,
+                      swipeHorizontal: false,
+                      autoSpacing: true,
+                      pageFling: true,
+                      onRender: (pages) {
+                        setState(() {
+                          _totalPages = pages!;
+                          _isInitialized = true;
+                        });
+                      },
+                      onViewCreated: (PDFViewController controller) {
+                        _pdfViewController = controller;
+                      },
+                      onPageChanged: (int? page, int? total) {
+                        if (page != null) {
+                          setState(() {
+                            _currentPage = page + 1;
+                          });
+                        }
+                      },
+                    )
+                  else
+                    Center(
+                      child: Text(
+                        'Failed to load PDF',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ),
+                  if (_isInitialized)
+                    Positioned(
+                      bottom: 16,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: FullMarsiyaScreen.accentTeal.withOpacity(0.85),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            'Page $_currentPage of $_totalPages',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

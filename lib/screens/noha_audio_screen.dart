@@ -18,7 +18,7 @@ import '../utilities/safe_scroll_controller.dart';
 import 'home_screen.dart';
 import 'marsiya_screen.dart';
 
-const Color accentTeal = Color(0xFF008F41);
+const Color accentTeal = Color(0xFF0B3D2E);
 const Color backgroundColor = Color(0xFFF2F7F7);
 
 class NohaAudioScreen extends StatefulWidget {
@@ -520,43 +520,35 @@ class _NohaAudioScreenState extends State<NohaAudioScreen>
   }
 
   Widget _buildAppBar(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        gradient: LinearGradient(
-          colors: [Colors.white, backgroundColor],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: Row(
         children: [
-          InkWell(
-            onTap: () => Navigator.of(context).pop(),
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(15),
-                boxShadow: [
-                  BoxShadow(
-                    color: accentTeal.withOpacity(0.15),
-                    blurRadius: 4,
-                    spreadRadius: 0,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                IconlyLight.arrow_left,
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.08),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: IconButton(
+              icon: const Icon(
+                IconlyLight.arrow_left_2,
                 color: accentTeal,
-                size: 24,
+                size: 18,
               ),
+              padding: EdgeInsets.zero,
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -566,18 +558,17 @@ class _NohaAudioScreenState extends State<NohaAudioScreen>
                   style: GoogleFonts.notoNastaliqUrdu(
                     color: accentTeal,
                     fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                    height: 1.9,
+                    fontSize: 13,
+                    height: 1.8,
                   ),
                   textDirection: ui.TextDirection.rtl,
                 ),
                 Text(
                   'Noha Audio Collection',
-                  style: GoogleFonts.nunitoSans(
-                    color: Colors.teal.shade700,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.2,
+                  style: GoogleFonts.poppins(
+                    color: accentTeal.withOpacity(0.7),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -591,198 +582,167 @@ class _NohaAudioScreenState extends State<NohaAudioScreen>
 
   Widget _buildFavoriteButton() {
     return Container(
-      padding: const EdgeInsets.all(10),
+      width: 32,
+      height: 32,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: accentTeal.withOpacity(0.15),
+            color: Colors.black.withOpacity(0.06),
             blurRadius: 4,
-            spreadRadius: 0,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: const Icon(IconlyLight.heart, color: accentTeal, size: 22),
+      child: const Icon(IconlyLight.heart, color: accentTeal, size: 16),
     );
   }
 
   Widget _buildSearchBar() {
-    return Hero(
-      tag: 'searchBar',
-      child: AnimatedBuilder(
-        animation: _searchAnimationController,
-        builder: (context, child) {
-          return Container(
-            width:
-                MediaQuery.of(context).size.width *
-                (_searchBarWidthAnimation.value),
-            margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: accentTeal.withOpacity(0.1),
-                  blurRadius: 10,
-                  spreadRadius: 0,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: TextField(
-              controller: _searchController,
-              focusNode: _searchFocusNode,
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value;
-                  _cachedFilteredList = null;
-                });
-              },
-              style: GoogleFonts.nunitoSans(
-                color: Colors.grey.shade800,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+    return AnimatedBuilder(
+      animation: _searchAnimationController,
+      builder: (context, child) {
+        return Container(
+          height: 40,
+          margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
               ),
-              decoration: InputDecoration(
-                hintText: 'Search noha, author...',
-                hintStyle: GoogleFonts.nunitoSans(
-                  color: Colors.grey.shade400,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-                prefixIcon: Icon(
-                  _isSearchFocused ? IconlyBold.search : IconlyLight.search,
-                  color: Colors.teal.shade400,
-                  size: 22,
-                ),
-                suffixIcon:
-                    _searchQuery.isNotEmpty
-                        ? IconButton(
-                          icon: Icon(
-                            IconlyBold.close_square,
-                            color: Colors.grey.shade500,
-                            size: 20,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _searchController.clear();
-                              _searchQuery = '';
-                              _cachedFilteredList = null;
-                              _searchFocusNode.unfocus();
-                            });
-                          },
-                        )
-                        : null,
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(
-                  vertical: 12,
-                  horizontal: 20,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  borderSide: BorderSide(
-                    color: accentTeal.withOpacity(0.3),
-                    width: 2,
-                  ),
-                ),
+            ],
+          ),
+          child: TextField(
+            controller: _searchController,
+            focusNode: _searchFocusNode,
+            onChanged: (value) {
+              setState(() {
+                _searchQuery = value;
+                _cachedFilteredList = null;
+              });
+            },
+            style: GoogleFonts.poppins(
+              color: Colors.grey.shade800,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Search noha, author...',
+              hintStyle: GoogleFonts.poppins(
+                color: Colors.grey.shade400,
+                fontSize: 12,
+              ),
+              prefixIcon: Icon(
+                IconlyLight.search,
+                color: accentTeal.withOpacity(0.6),
+                size: 18,
+              ),
+              suffixIcon:
+                  _searchQuery.isNotEmpty
+                      ? IconButton(
+                        icon: Icon(
+                          Icons.clear,
+                          color: Colors.grey.shade400,
+                          size: 16,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _searchController.clear();
+                            _searchQuery = '';
+                            _cachedFilteredList = null;
+                            _searchFocusNode.unfocus();
+                          });
+                        },
+                      )
+                      : null,
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: accentTeal.withOpacity(0.3), width: 1.5),
               ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 
   Widget _buildTabs() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-      height: 50,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(25),
-        boxShadow: [
-          BoxShadow(
-            color: accentTeal.withOpacity(0.1),
-            blurRadius: 8,
-            spreadRadius: 0,
-            offset: const Offset(0, 2),
-          ),
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      height: 34,
+      child: Row(
+        children: [
+          _buildPillTab(0, 'All', IconlyLight.document),
+          const SizedBox(width: 6),
+          _buildPillTab(1, 'Recent', IconlyLight.time_circle),
+          const SizedBox(width: 6),
+          _buildPillTab(2, 'Popular', IconlyLight.star),
         ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(25),
-        child: TabBar(
-          controller: _tabController,
-          indicator: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [accentTeal, accentTeal.withOpacity(0.8)],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: accentTeal.withOpacity(0.3),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          dividerColor: Colors.transparent,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.grey.shade600,
-          labelStyle: GoogleFonts.nunitoSans(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.5,
-          ),
-          unselectedLabelStyle: GoogleFonts.nunitoSans(
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
-          ),
-          overlayColor: WidgetStateProperty.all(Colors.transparent),
-          splashFactory: NoSplash.splashFactory,
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
-          tabs: [
-            _buildTabItem(IconlyLight.document, 'All'),
-            _buildTabItem(IconlyLight.time_circle, 'Recent'),
-            _buildTabItem(IconlyLight.star, 'Popular'),
-          ],
-        ),
       ),
     );
   }
 
-  Widget _buildTabItem(IconData icon, String title) {
-    return Tab(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 16),
-          const SizedBox(width: 4),
-          Text(title, style: const TextStyle(height: 1)),
-        ],
+  Widget _buildPillTab(int index, String title, IconData icon) {
+    final isActive = _tabController.index == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          _tabController.animateTo(index);
+          setState(() {});
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 34,
+          decoration: BoxDecoration(
+            color: isActive ? accentTeal : Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isActive ? accentTeal : Colors.grey.shade300,
+              width: 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 13, color: isActive ? Colors.white : Colors.grey.shade600),
+              const SizedBox(width: 4),
+              Text(
+                title,
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                  color: isActive ? Colors.white : Colors.grey.shade600,
+                  height: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildNohaItem(Map<String, dynamic> item) {
     String displayAuthor = "";
-    if (item['manual_author'] != null &&
-        item['manual_author'].toString().isNotEmpty) {
+    if (item['manual_author'] != null && item['manual_author'].toString().isNotEmpty) {
       displayAuthor = item['manual_author'];
-    } else if (item['author_id'] != null &&
-        item['author_id'].toString() == "1") {
+    } else if (item['author_id'] != null && item['author_id'].toString() == "1") {
       displayAuthor = _authorCache["1"] ?? "Loading...";
     } else {
       displayAuthor = item['author_name'] ?? "Unknown";
@@ -794,173 +754,98 @@ class _NohaAudioScreenState extends State<NohaAudioScreen>
     String views = item['views']?.toString() ?? "";
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: accentTeal.withOpacity(0.12),
-              blurRadius: 15,
-              spreadRadius: 1,
-              offset: const Offset(0, 6),
-            ),
-            BoxShadow(
-              color: Colors.white.withOpacity(0.7),
-              blurRadius: 8,
-              spreadRadius: 1,
-              offset: const Offset(-3, -3),
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
             ),
           ],
-          border: Border.all(color: Colors.teal.withOpacity(0.05)),
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => _onItemTap(item),
-              splashColor: accentTeal.withOpacity(0.1),
-              highlightColor: accentTeal.withOpacity(0.05),
-              child: Padding(
-                padding: const EdgeInsets.all(14.0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Beautiful play button with animation effect
-                    Hero(
-                      tag: 'play_${item['id'].toString()}',
-                      child: Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              accentTeal,
-                              Color(0xFF00B77E),
-                              Color(0xFF00D68F),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            onTap: () => _onItemTap(item),
+            borderRadius: BorderRadius.circular(14),
+            splashColor: accentTeal.withOpacity(0.08),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  Hero(
+                    tag: 'play_${item['id'].toString()}',
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF0B3D2E), Color(0xFF0A5C3C)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Center(
+                        child: Icon(IconlyLight.play, color: Colors.white, size: 18),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item['title'] ?? '',
+                          style: GoogleFonts.notoNastaliqUrdu(
+                            color: const Color(0xFF2D3A3A),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            height: 1.7,
                           ),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: accentTeal.withOpacity(0.25),
-                              blurRadius: 12,
-                              spreadRadius: 0,
-                              offset: const Offset(0, 4),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                          textDirection: ui.TextDirection.rtl,
+                          textAlign: TextAlign.right,
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Icon(IconlyLight.profile, size: 10, color: accentTeal.withOpacity(0.7)),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                displayAuthor,
+                                style: GoogleFonts.poppins(
+                                  color: accentTeal.withOpacity(0.8),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ],
                         ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => _onItemTap(item),
-                            borderRadius: BorderRadius.circular(16),
-                            child: const Center(
-                              child: Icon(
-                                IconlyLight.play,
-                                color: Colors.white,
-                                size: 26,
-                              ),
-                            ),
-                          ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            _buildDetailChip(IconlyLight.time_circle, duration.isEmpty ? "--:--" : duration, accentTeal),
+                            const SizedBox(width: 6),
+                            _buildDetailChip(IconlyLight.show, "$views", accentTeal),
+                            const SizedBox(width: 6),
+                            _buildDetailChip(IconlyLight.calendar, formattedDate.split(" at")[0], accentTeal),
+                          ],
                         ),
-                      ),
+                      ],
                     ),
-                    const SizedBox(width: 16),
-
-                    // Content section with improved layout and styling
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Title with elegant text styling
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 6),
-                            child: Text(
-                              item['title'] ?? '',
-                              style: GoogleFonts.notoNastaliqUrdu(
-                                color: const Color(0xFF2D3A3A),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 17,
-                                height: 1.8,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 2,
-                              textDirection: ui.TextDirection.rtl,
-                              textAlign: TextAlign.right,
-                            ),
-                          ),
-
-                          // Author with badge
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: accentTeal.withOpacity(0.08),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: accentTeal.withOpacity(0.1),
-                                width: 1.0,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  IconlyLight.profile,
-                                  size: 12,
-                                  color: accentTeal,
-                                ),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    displayAuthor,
-                                    style: GoogleFonts.poppins(
-                                      color: accentTeal.withOpacity(0.9),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Details row with attractive styling
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: [
-                              _buildDetailChip(
-                                IconlyLight.time_circle,
-                                duration,
-                                Colors.purple.shade400,
-                              ),
-                              _buildDetailChip(
-                                IconlyLight.show,
-                                "$views views",
-                                Colors.blue.shade400,
-                              ),
-                              _buildDetailChip(
-                                IconlyLight.calendar,
-                                formattedDate.split(" at")[0],
-                                Colors.orange.shade400,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -970,28 +855,21 @@ class _NohaAudioScreenState extends State<NohaAudioScreen>
   }
 
   Widget _buildDetailChip(IconData icon, String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: color),
-          const SizedBox(width: 4),
-          Text(
-            text,
-            style: GoogleFonts.poppins(
-              color: color.withOpacity(0.8),
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-            ),
-            overflow: TextOverflow.ellipsis,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 10, color: color.withOpacity(0.5)),
+        const SizedBox(width: 2),
+        Text(
+          text,
+          style: GoogleFonts.poppins(
+            color: color.withOpacity(0.6),
+            fontSize: 9,
+            fontWeight: FontWeight.w500,
           ),
-        ],
-      ),
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
     );
   }
 }

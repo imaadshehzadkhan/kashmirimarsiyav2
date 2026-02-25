@@ -34,6 +34,7 @@ dependencies:
   iconly: ^1.0.1
   shared_preferences: ^2.2.2
   lottie: ^3.3.1
+  upgrader: ^11.4.0
 
 
 

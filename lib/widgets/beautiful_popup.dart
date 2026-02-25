@@ -14,8 +14,8 @@ class BeautifulPopup extends StatelessWidget {
     required this.message,
     required this.onClose,
     this.accentColor = const Color(
-      0xFF7B2CBF,
-    ), // Updated to purple accent color
+      0xFF0B3D2E,
+    ), // Dark green accent color
   });
 
   @override
@@ -44,7 +44,7 @@ class BeautifulPopup extends StatelessWidget {
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Colors.white, Color(0xFFF2E9FF), Color(0xFFE2D1FF)],
+                  colors: [Colors.white, Color(0xFFE8F5EE), Color(0xFFD0EAD8)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -200,7 +200,7 @@ class BeautifulPopup extends StatelessWidget {
       height: 85,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.white, Color(0xFFF5F0FF)],
+          colors: [Colors.white, Color(0xFFE8F5EE)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -331,7 +331,7 @@ class BeautifulPopup extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [accentColor, Color(0xFF9747FF)],
+              colors: [accentColor, Color(0xFF1A7A4A)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),

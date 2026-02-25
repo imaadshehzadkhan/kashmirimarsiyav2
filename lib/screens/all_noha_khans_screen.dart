@@ -148,17 +148,19 @@ class _AllNohaKhansScreenState extends State<AllNohaKhansScreen> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: _isSearchActive ? Colors.white : const Color(0xFF00875A),
-      elevation: _isSearchActive ? 0 : 0,
+      backgroundColor: _isSearchActive ? Colors.white : const Color(0xFF0B3D2E),
+      elevation: 0,
       centerTitle: !_isSearchActive,
+      toolbarHeight: 48,
       title:
           _isSearchActive
               ? _buildSearchField()
               : Text(
                 'Noha Khans',
-                style: GoogleFonts.nunitoSans(
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w600,
                   color: Colors.white,
+                  fontSize: 16,
                 ),
               ),
       leading:
@@ -166,18 +168,19 @@ class _AllNohaKhansScreenState extends State<AllNohaKhansScreen> {
               ? IconButton(
                 icon: const Icon(
                   IconlyLight.arrow_left_2,
-                  color: Color(0xFF00875A),
+                  color: Color(0xFF0B3D2E),
+                  size: 20,
                 ),
                 onPressed: _toggleSearch,
               )
               : IconButton(
-                icon: const Icon(IconlyLight.arrow_left, color: Colors.white),
+                icon: const Icon(IconlyLight.arrow_left_2, color: Colors.white, size: 20),
                 onPressed: () => Navigator.pop(context),
               ),
       actions: [
         if (!_isSearchActive)
           IconButton(
-            icon: const Icon(IconlyLight.search, color: Colors.white),
+            icon: const Icon(IconlyLight.search, color: Colors.white, size: 20),
             onPressed: _toggleSearch,
           ),
       ],
@@ -190,26 +193,27 @@ class _AllNohaKhansScreenState extends State<AllNohaKhansScreen> {
       focusNode: _searchFocusNode,
       decoration: InputDecoration(
         hintText: 'Search noha khans...',
-        hintStyle: GoogleFonts.nunitoSans(
+        hintStyle: GoogleFonts.poppins(
           color: Colors.grey[400],
-          fontSize: 16,
+          fontSize: 14,
         ),
         border: InputBorder.none,
         prefixIcon: Icon(
           IconlyLight.search,
-          color: const Color(0xFF00875A).withOpacity(0.7),
+          color: const Color(0xFF0B3D2E).withOpacity(0.7),
+          size: 20,
         ),
         suffixIcon:
             _searchController.text.isNotEmpty
                 ? IconButton(
-                  icon: const Icon(Icons.clear, color: Color(0xFF00875A)),
+                  icon: const Icon(Icons.clear, color: Color(0xFF0B3D2E), size: 18),
                   onPressed: () {
                     _searchController.clear();
                   },
                 )
                 : null,
       ),
-      style: GoogleFonts.poppins(color: const Color(0xFF333333), fontSize: 16),
+      style: GoogleFonts.poppins(color: const Color(0xFF333333), fontSize: 14),
       textInputAction: TextInputAction.search,
     );
   }
@@ -303,38 +307,38 @@ class _AllNohaKhansScreenState extends State<AllNohaKhansScreen> {
 
     return RefreshIndicator(
       onRefresh: _fetchNohaKhans,
-      color: const Color(0xFF00875A),
+      color: const Color(0xFF0B3D2E),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: [
                   Text(
                     'All Noha Khans',
-                    style: GoogleFonts.nunitoSans(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
                       color: const Color(0xFF333333),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+                      horizontal: 7,
+                      vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF00875A),
-                      borderRadius: BorderRadius.circular(12),
+                      color: const Color(0xFF0B3D2E),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       '${_filteredNohaKhans.length}',
-                      style: GoogleFonts.nunitoSans(
-                        fontSize: 12,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
                         fontWeight: FontWeight.w500,
                         color: Colors.white,
                       ),
@@ -347,9 +351,9 @@ class _AllNohaKhansScreenState extends State<AllNohaKhansScreen> {
               child: GridView.builder(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  childAspectRatio: 0.75,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
+                  childAspectRatio: 0.85,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
                 ),
                 itemCount: _filteredNohaKhans.length,
                 itemBuilder: (context, index) {
@@ -370,73 +374,64 @@ class _AllNohaKhansScreenState extends State<AllNohaKhansScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder:
-                (context) =>
-                    ViewProfileScreen(profileId: nohaKhan.id.toString()),
+            builder: (context) => ViewProfileScreen(profileId: nohaKhan.id.toString()),
           ),
         );
       },
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              spreadRadius: 1,
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 8,
               offset: const Offset(0, 2),
             ),
           ],
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Profile image with gradient border
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [const Color(0xFF00875A), const Color(0xFF4ECDC4)],
-                  ),
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0B3D2E), Color(0xFF1A7A4A)],
                 ),
-                child: CircleAvatar(
-                  radius: 55,
-                  backgroundColor: Colors.white,
-                  child: ClipOval(
-                    child: UniversalImage(
-                      imageUrl: nohaKhan.profileImage,
-                      width: 110,
-                      height: 110,
-                      fit: BoxFit.cover,
-                      placeholder: const Center(
-                        child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Color(0xFF00875A),
-                          ),
-                          strokeWidth: 2,
-                        ),
+              ),
+              child: CircleAvatar(
+                radius: 36,
+                backgroundColor: Colors.white,
+                child: ClipOval(
+                  child: UniversalImage(
+                    imageUrl: nohaKhan.profileImage,
+                    width: 68,
+                    height: 68,
+                    fit: BoxFit.cover,
+                    placeholder: const Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0B3D2E)),
+                        strokeWidth: 2,
                       ),
-                      errorWidget: const Icon(
-                        IconlyLight.profile,
-                        size: 60,
-                        color: Color(0xFFCCCCCC),
-                      ),
+                    ),
+                    errorWidget: const Icon(
+                      IconlyLight.profile,
+                      size: 36,
+                      color: Color(0xFFCCCCCC),
                     ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
                 nohaKhan.name,
-                style: GoogleFonts.nunitoSans(
-                  fontSize: 16,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFF333333),
                 ),
@@ -445,35 +440,29 @@ class _AllNohaKhansScreenState extends State<AllNohaKhansScreen> {
                 textAlign: TextAlign.center,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFF00875A).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
+                color: const Color(0xFF0B3D2E).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 'Noha Khan',
-                style: GoogleFonts.nunitoSans(
-                  fontSize: 12,
+                style: GoogleFonts.poppins(
+                  fontSize: 10,
                   fontWeight: FontWeight.w500,
-                  color: const Color(0xFF00875A),
+                  color: const Color(0xFF0B3D2E),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _buildStatistic(
-                  Icons.visibility,
-                  nohaKhan.totalViews.toString(),
-                ),
-                const SizedBox(width: 16),
-                _buildStatistic(
-                  Icons.play_circle,
-                  nohaKhan.totalPlays.toString(),
-                ),
+                _buildStatistic(Icons.visibility, nohaKhan.totalViews.toString()),
+                const SizedBox(width: 12),
+                _buildStatistic(Icons.play_circle, nohaKhan.totalPlays.toString()),
               ],
             ),
           ],
@@ -485,11 +474,11 @@ class _AllNohaKhansScreenState extends State<AllNohaKhansScreen> {
   Widget _buildStatistic(IconData icon, String value) {
     return Row(
       children: [
-        Icon(icon, size: 14, color: Colors.grey[500]),
-        const SizedBox(width: 4),
+        Icon(icon, size: 12, color: Colors.grey[500]),
+        const SizedBox(width: 3),
         Text(
           value,
-          style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[600]),
+          style: GoogleFonts.poppins(fontSize: 10, color: Colors.grey[600]),
         ),
       ],
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:upgrader/upgrader.dart';
 import 'package:just_audio/just_audio.dart';
 import 'screens/splash_screen.dart';
 import 'screens/main_navigation_screen.dart';
@@ -28,8 +29,8 @@ void main() {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // Spotify signature color.
-  static const Color spotifyGreen = Color(0xFF1DB954);
+  // Dark green - matches user's brand color.
+  static const Color spotifyGreen = Color(0xFF0B3D2E);
 
   @override
   Widget build(BuildContext context) {
@@ -123,17 +124,31 @@ class MyApp extends StatelessWidget {
         }
       },
 
-      // Wrap every route with the persistent mini player.
+      // Wrap every route with the persistent mini player + force-update dialog.
       builder: (context, child) {
-        return Stack(
-          children: [
-            child!,
-            // Position the persistent audio player at the bottom.
-            const Align(
-              alignment: Alignment.bottomCenter,
-              child: PersistentMiniPlayer(),
-            ),
-          ],
+        // UpgradeAlert checks the Play Store / App Store for a newer version.
+        // canDismissDialog: false  →  user CANNOT close the popup without updating.
+        // shouldPopScope: false   →  back button is also disabled.
+        return UpgradeAlert(
+          upgrader: Upgrader(
+            // Show the dialog every time until user updates
+            durationUntilAlertAgain: Duration.zero,
+          ),
+          // Force-update: dialog cannot be dismissed (v11 API names)
+          barrierDismissible: false,
+          showIgnore: false,
+          showLater: false,
+          dialogStyle: UpgradeDialogStyle.material,
+          child: Stack(
+            children: [
+              child!,
+              // Position the persistent audio player at the bottom.
+              const Align(
+                alignment: Alignment.bottomCenter,
+                child: PersistentMiniPlayer(),
+              ),
+            ],
+          ),
         );
       },
     );
