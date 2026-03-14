@@ -458,7 +458,7 @@ class _SearchScreenState extends State<SearchScreen>
 
     switch (type) {
       case SearchResultType.marsiya:
-        iconData = IconlyBold.paper;
+        iconData = Icons.menu_book_rounded;
         iconColor = Colors.blue.shade400;
         break;
       case SearchResultType.noha:
@@ -503,7 +503,7 @@ class _SearchScreenState extends State<SearchScreen>
       case 'audio':
         return IconlyLight.voice;
       case 'marsiya':
-        return IconlyLight.paper;
+        return Icons.menu_book_rounded;
       case 'noha':
         return IconlyLight.play;
       case 'profile':

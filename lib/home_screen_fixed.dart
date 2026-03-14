@@ -44,7 +44,7 @@ void setupPopupMessage(BuildContext context) {
 Future<void> fetchPopupMessage(BuildContext context) async {
   try {
     final url = Uri.parse(
-      'https://algodream.in/admin/api/get_popup_message.php',
+      'https://marsiyaapp.site/api/get_popup_message.php',
     );
     final response = await http.get(url);
 

@@ -22,7 +22,7 @@ class FullMarsiyaScreen extends StatefulWidget {
 class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
     with SingleTickerProviderStateMixin {
   final String apiUrl =
-      "https://algodream.in/admin/api/get_full_marsiya_pdf.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI";
+      "https://marsiyaapp.site/api/get_full_marsiya_pdf.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI";
   bool _isLoading = true;
   bool _isError = false;
   String _errorMessage = '';
@@ -369,7 +369,7 @@ class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Center(
-                        child: Icon(IconlyLight.document, color: Colors.white, size: 18),
+                        child: Icon(Icons.menu_book_rounded, color: Colors.white, size: 18),
                       ),
                     ),
                   ),
@@ -741,7 +741,7 @@ class _FullMarsiyaScreenState extends State<FullMarsiyaScreen>
       height: 34,
       child: Row(
         children: [
-          _buildPillTab(0, 'All PDFs', IconlyLight.document),
+          _buildPillTab(0, 'All PDFs', Icons.menu_book_rounded),
           const SizedBox(width: 6),
           _buildPillTab(1, 'Recent', IconlyLight.time_circle),
         ],

@@ -3,7 +3,7 @@ import 'dart:convert';
 
 class ViewTrackingService {
   static const String apiKey = 'MOHAMMADASKERYMALIKFROMNOWLARI';
-  static const String baseUrl = 'https://algodream.in/admin/api';
+  static const String baseUrl = 'https://marsiyaapp.site/api';
 
   // Track Noha audio view
   static Future<Map<String, dynamic>> incrementNohaView(String nohaId) async {

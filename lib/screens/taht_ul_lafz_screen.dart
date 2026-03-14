@@ -105,7 +105,7 @@ class TahtUlLafzScreen extends StatelessWidget {
                 ],
               ),
               child: const Icon(
-                IconlyLight.document,
+                Icons.menu_book_rounded,
                 color: Colors.white,
                 size: 20,
               ),
@@ -158,7 +158,7 @@ class TahtUlLafzScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       _buildDetailChip(
-                        IconlyLight.document,
+                        Icons.menu_book_rounded,
                         item['language'] ?? '',
                         Colors.teal.shade600,
                       ),

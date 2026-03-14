@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:cached_network_image/cached_network_image.dart';
+
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconly/iconly.dart';
 import '../widgets/universal_image.dart';
@@ -24,11 +24,11 @@ class ZakirProfile {
 
   factory ZakirProfile.fromJson(Map<String, dynamic> json) {
     return ZakirProfile(
-      id: json['id'],
-      name: json['name'],
-      profileImage: json['profile_image'],
-      totalViews: json['total_views'],
-      totalPlays: json['total_plays'],
+      id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
+      name: json['name'] ?? '',
+      profileImage: json['profile_image'] ?? '',
+      totalViews: json['total_views'] is int ? json['total_views'] : int.tryParse(json['total_views']?.toString() ?? '0') ?? 0,
+      totalPlays: json['total_plays'] is int ? json['total_plays'] : int.tryParse(json['total_plays']?.toString() ?? '0') ?? 0,
     );
   }
 }
@@ -99,7 +99,7 @@ class _AllZakirsScreenState extends State<AllZakirsScreen> {
     try {
       final response = await http.get(
         Uri.parse(
-          'https://algodream.in/admin/api/get_all_zakirs.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI',
+          'https://marsiyaapp.site/api/get_profiles_by_category.php?category=Zakir&api_key=MOHAMMADASKERYMALIKFROMNOWLARI',
         ),
       );
 
@@ -108,16 +108,15 @@ class _AllZakirsScreenState extends State<AllZakirsScreen> {
         if (data['status'] == 'success') {
           final List<dynamic> zakirsData = data['data'];
           setState(() {
-            _zakirs =
-                zakirsData
-                    .map((zakir) => ZakirProfile.fromJson(zakir))
-                    .toList();
+            _zakirs = zakirsData
+                .map((zakir) => ZakirProfile.fromJson(zakir))
+                .toList();
             _filteredZakirs = List.from(_zakirs);
             _isLoading = false;
           });
         } else {
           setState(() {
-            _errorMessage = 'Failed to load data';
+            _errorMessage = data['message'] ?? 'Failed to load data';
             _isLoading = false;
           });
         }

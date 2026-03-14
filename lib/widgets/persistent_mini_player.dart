@@ -47,13 +47,13 @@ void pauseAllPlayers() {
 /// Global metadata variables for marsiya
 String globalTrackTitle = "Now Playing: Some Title";
 String globalArtistName = "zakir";
-String? globalImageUrl = 'https://algodream.in/admin/uploads/default_art.png';
+String? globalImageUrl = 'https://marsiyaapp.site/uploads/default_art.png';
 
 /// Global metadata variables for noha (using ValueNotifier for reactivity)
 ValueNotifier<String> globalNohaTitle = ValueNotifier("Unknown Noha");
 ValueNotifier<String> globalNohaArtistName = ValueNotifier("Unknown Artist");
 ValueNotifier<String> globalNohaImageUrl = ValueNotifier(
-  'https://algodream.in/admin/uploads/default_art.png',
+  'https://marsiyaapp.site/uploads/default_art.png',
 );
 
 // Reference to the navigator key defined in main.dart
@@ -442,7 +442,7 @@ class _PersistentMiniPlayerState extends State<PersistentMiniPlayer>
                                     child: CachedNetworkImage(
                                       imageUrl:
                                           imageUrl ??
-                                          'https://algodream.in/admin/uploads/default_art.png',
+                                          'https://marsiyaapp.site/uploads/default_art.png',
                                       fit: BoxFit.cover,
                                       placeholder:
                                           (context, url) => Container(

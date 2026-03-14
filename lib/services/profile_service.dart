@@ -4,7 +4,7 @@ import '../models/artist_item.dart';
 
 class ProfileService {
   static const String apiKey = 'MOHAMMADASKERYMALIKFROMNOWLARI';
-  static const String baseUrl = 'https://algodream.in/admin/api';
+  static const String baseUrl = 'https://marsiyaapp.site/api';
 
   static Future<List<ArtistItem>> getProfilesByCategory(String category) async {
     try {

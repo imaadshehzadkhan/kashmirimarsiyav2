@@ -36,7 +36,7 @@ class PopupMessage {
   static Future<PopupMessage?> fetchFromApi() async {
     try {
       final url = Uri.parse(
-        'https://algodream.in/admin/api/get_popup_message.php',
+        'https://marsiyaapp.site/api/get_popup_message.php',
       );
       debugPrint('Fetching popup message from: $url');
 

@@ -56,7 +56,7 @@ class PaidPromotion {
   static Future<List<PaidPromotion>> fetchPaidPromotions() async {
     try {
       final url = Uri.parse(
-        'https://algodream.in/admin/api/get_paid_promotions.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI',
+        'https://marsiyaapp.site/api/get_paid_promotions.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI',
       );
 
       final response = await http.get(url);

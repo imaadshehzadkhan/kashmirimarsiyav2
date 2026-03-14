@@ -171,7 +171,7 @@ class _NohaAudioScreenState extends State<NohaAudioScreen>
 
     // Using the Noha API endpoint
     final url =
-        "https://algodream.in/admin/api/get_noha.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&page=${page.toString()}&limit=${_itemsPerPage.toString()}";
+        "https://marsiyaapp.site/api/get_noha.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&page=${page.toString()}&limit=${_itemsPerPage.toString()}";
 
     try {
       // Try to get from cache first
@@ -260,7 +260,7 @@ class _NohaAudioScreenState extends State<NohaAudioScreen>
 
   Future<void> fetchAuthor(String authorId) async {
     final url =
-        "https://algodream.in/admin/api/get_author.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&author_id=$authorId";
+        "https://marsiyaapp.site/api/get_author.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&author_id=$authorId";
 
     try {
       // Check cache first
@@ -688,7 +688,7 @@ class _NohaAudioScreenState extends State<NohaAudioScreen>
       height: 34,
       child: Row(
         children: [
-          _buildPillTab(0, 'All', IconlyLight.document),
+          _buildPillTab(0, 'All', Icons.menu_book_rounded),
           const SizedBox(width: 6),
           _buildPillTab(1, 'Recent', IconlyLight.time_circle),
           const SizedBox(width: 6),

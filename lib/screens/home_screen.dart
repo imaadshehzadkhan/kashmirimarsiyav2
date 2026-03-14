@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math'; // Add this import for math functions
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -8,15 +8,17 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
 import '../widgets/universal_image.dart';
 import '../widgets/wavy_header_clipper.dart';
 import '../widgets/ultra_beautiful_loading_animation.dart';
 import '../models/poster_item.dart';
 import '../models/artist_item.dart';
-import '../models/popup_message.dart'; // Import PopupMessage
-import '../models/paid_promotion.dart'; // Import PaidPromotion
-import '../widgets/beautiful_popup.dart'; // Import BeautifulPopup
-import '../services/profile_service.dart'; // Import the profile service
+import '../models/popup_message.dart';
+import '../models/paid_promotion.dart';
+import '../widgets/beautiful_popup.dart';
+import '../services/profile_service.dart';
 import 'view_profile_screen.dart';
 import 'marsiya_screen.dart';
 import 'noha_screen.dart';
@@ -31,18 +33,22 @@ import 'community_screen.dart';
 import 'history_screen.dart';
 import '../widgets/quick_actions_bar.dart';
 import '../widgets/sponsored_ad_banner.dart';
-import '../widgets/skeleton_loader.dart'; // Add import for SkeletonLoader
-import 'all_profiles_screen.dart'; // Add this import
+import '../widgets/skeleton_loader.dart';
+import 'all_profiles_screen.dart';
 import 'all_zakirs_screen.dart';
 import 'all_noha_khans_screen.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:iconly/iconly.dart'; // Add IconlyLight icons
+import 'package:iconly/iconly.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'full_marsiya_audio_play.dart';
 import 'full_noha_audio_play.dart';
 import '../services/view_tracking_service.dart';
+import 'search_screen.dart';
+import 'auth/create_profile_screen.dart';
+import 'auth/phone_input_screen.dart';
+import 'artist_dashboard_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -242,7 +248,7 @@ class _HomeScreenState extends State<HomeScreen>
   Future<void> _fetchPosters() async {
     try {
       final url = Uri.parse(
-        'https://algodream.in/admin/api/get_posters.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI',
+        'https://marsiyaapp.site/api/get_posters.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI',
       );
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -316,18 +322,19 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   bool _popupShown = false;
-  static const String _popupShownKey = 'welcome_popup_shown';
+  static const String _popupMessageKey = 'last_seen_popup_message';
 
-  // Check if popup has been shown before
-  Future<bool> _hasPopupBeenShown() async {
+  // Check if this specific popup message has been shown before
+  Future<bool> _hasPopupBeenShown(String message) async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_popupShownKey) ?? false;
+    final lastMessage = prefs.getString(_popupMessageKey);
+    return lastMessage == message;
   }
 
-  // Mark popup as shown
-  Future<void> _markPopupAsShown() async {
+  // Mark this specific popup message as shown
+  Future<void> _markPopupAsShown(String message) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_popupShownKey, true);
+    await prefs.setString(_popupMessageKey, message);
     debugPrint('Popup marked as shown in persistent storage');
   }
 
@@ -336,23 +343,22 @@ class _HomeScreenState extends State<HomeScreen>
   // For example: await _resetPopupStatus(); before _preloadData()
   Future<void> _resetPopupStatus() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_popupShownKey);
+    await prefs.remove(_popupMessageKey);
     debugPrint('Popup status reset - will show again next time');
   }
 
   Future<void> _showTestPopupIfNeeded() async {
-    // Check if popup has been shown before
-    final hasBeenShown = await _hasPopupBeenShown();
+    const defaultMessage = 'Welcome to Kashmiri Marsiya! Check out our latest content and features. Stay updated with our app for more information.';
+    
+    // Check if this specific popup message has been shown before
+    final hasBeenShown = await _hasPopupBeenShown(defaultMessage);
 
     if (!hasBeenShown && !_popupShown && mounted) {
       debugPrint('Showing fallback test popup message for the first time');
-      _showBeautifulPopup(
-        context,
-        'Welcome to Kashmiri Marsiya! Check out our latest content and features. Stay updated with our app for more information.',
-      );
+      _showBeautifulPopup(context, defaultMessage);
       _popupShown = true;
       // Mark as shown permanently
-      await _markPopupAsShown();
+      await _markPopupAsShown(defaultMessage);
     } else {
       debugPrint('Popup already shown before, skipping');
     }
@@ -361,7 +367,7 @@ class _HomeScreenState extends State<HomeScreen>
   Future<void> _fetchPopupMessage() async {
     try {
       final url = Uri.parse(
-        'https://algodream.in/admin/api/get_popup_message.php',
+        'https://marsiyaapp.site/api/get_popup_message.php',
       );
 
       // Mark that we're attempting to fetch the popup
@@ -387,8 +393,8 @@ class _HomeScreenState extends State<HomeScreen>
 
           if (popupMessage.display) {
             debugPrint('Should show popup: true');
-            // Check if popup has been shown before
-            final hasBeenShown = await _hasPopupBeenShown();
+            // Check if this SPECIFIC popup has been shown before
+            final hasBeenShown = await _hasPopupBeenShown(popupMessage.message);
             if (!hasBeenShown) {
               Future.delayed(const Duration(milliseconds: 800), () async {
                 if (mounted) {
@@ -396,7 +402,7 @@ class _HomeScreenState extends State<HomeScreen>
                   _showBeautifulPopup(context, popupMessage.message);
                   _popupShown = true;
                   // Mark as shown permanently
-                  await _markPopupAsShown();
+                  await _markPopupAsShown(popupMessage.message);
                 }
               });
             } else {
@@ -440,7 +446,7 @@ class _HomeScreenState extends State<HomeScreen>
               onClose: () async {
                 Navigator.of(ctx).pop();
                 // Mark popup as shown when user closes it
-                await _markPopupAsShown();
+                await _markPopupAsShown(message);
                 _popupShown = true;
               },
             ),
@@ -690,7 +696,7 @@ class _HomeScreenState extends State<HomeScreen>
                     onTap: () => Navigator.pop(context),
                   ),
                   _buildDrawerItem(
-                    icon: IconlyLight.document,
+                    icon: Icons.menu_book_rounded,
                     title: 'Marsiya',
                     onTap: () {
                       Navigator.pop(context);
@@ -700,7 +706,7 @@ class _HomeScreenState extends State<HomeScreen>
                     },
                   ),
                   _buildDrawerItem(
-                    icon: IconlyLight.paper,
+                    icon: IconlyLight.play,
                     title: 'Noha',
                     onTap: () {
                       Navigator.pop(context);
@@ -748,6 +754,35 @@ class _HomeScreenState extends State<HomeScreen>
                       Navigator.push(context, MaterialPageRoute(
                         builder: (context) => const ContactUsScreen(),
                       ));
+                    },
+                  ),
+                  // Auth-aware: Create Profile / My Dashboard
+                  Consumer<AuthProvider>(
+                    builder: (ctx, auth, _) {
+                      final isVerified = auth.status == AuthStatus.verified;
+                      if (isVerified) {
+                        return _buildDrawerItem(
+                          icon: Icons.dashboard_rounded,
+                          title: 'My Dashboard',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(context, MaterialPageRoute(
+                              builder: (_) => const ArtistDashboardScreen(),
+                            ));
+                          },
+                        );
+                      } else {
+                        return _buildDrawerItem(
+                          icon: IconlyLight.profile,
+                          title: 'Create Profile',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(context, MaterialPageRoute(
+                              builder: (_) => const PhoneInputScreen(),
+                            ));
+                          },
+                        );
+                      }
                     },
                   ),
                 ],
@@ -937,24 +972,10 @@ class _HomeScreenState extends State<HomeScreen>
             right: 16,
             child: GestureDetector(
               onTap: () {
-                ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Coming Soon!',
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    backgroundColor: const Color(0xFF0B3D2E), // Dark green
-                    duration: const Duration(seconds: 2),
-                    behavior: SnackBarBehavior.floating,
-                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
+                // Navigate to the SearchScreen directly
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SearchScreen()),
                 );
               },
               child: Container(
@@ -1013,10 +1034,10 @@ class _HomeScreenState extends State<HomeScreen>
             ).createShader(rect);
           },
           child: Text(
-            "marsiya.ai",
+            "Search marsiya, noha, artists…",
             style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
               color: Colors.white, // Color doesn't matter due to shader mask
             ),
           ),
@@ -1095,9 +1116,9 @@ class _HomeScreenState extends State<HomeScreen>
               children: [
                 Expanded(
                   child: _buildEnhancedQuickAccessCard(
-                    icon: IconlyBold.paper,
+                    icon: Icons.menu_book_rounded,
                     title: 'Marsiya',
-                    description: 'Explore Marisya Heritage',
+                    description: '',
                     color: const Color(0xFF0B3D2E), // Dark green
                     onTap: () {
                       Navigator.push(
@@ -1114,7 +1135,7 @@ class _HomeScreenState extends State<HomeScreen>
                   child: _buildEnhancedQuickAccessCard(
                     icon: IconlyBold.voice,
                     title: 'Noha',
-                    description: 'Explore Nohas',
+                    description: '',
                     color: const Color(0xFF1A7A4A), // Green accent
                     onTap: () {
                       Navigator.push(
@@ -1205,49 +1226,42 @@ class _HomeScreenState extends State<HomeScreen>
                     // Content
                     Padding(
                       padding: const EdgeInsets.all(20.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Icon with glow effect
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.15),
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.white.withOpacity(0.1),
-                                  blurRadius: 12,
-                                  spreadRadius: 0,
-                                ),
-                              ],
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            // Icon with glow effect
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.15),
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.white.withOpacity(0.1),
+                                    blurRadius: 12,
+                                    spreadRadius: 0,
+                                  ),
+                                ],
+                              ),
+                              child: Icon(icon, color: Colors.white, size: 28),
                             ),
-                            child: Icon(icon, color: Colors.white, size: 24),
-                          ),
-                          const Spacer(),
+                            const SizedBox(height: 12),
 
-                          // Title
-                          Text(
-                            title,
-                            style: GoogleFonts.poppins(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                            // Title
+                            Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 5),
-
-                          // Description
-                          Text(
-                            description,
-                            style: GoogleFonts.nunitoSans(
-                              fontSize: 12,
-                              color: Colors.white.withOpacity(0.9),
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                            const SizedBox(height: 12), // Spacer to avoid Explore button
+                          ],
+                        ),
                       ),
                     ),
 
@@ -1257,8 +1271,8 @@ class _HomeScreenState extends State<HomeScreen>
                       bottom: 12,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
+                          horizontal: 10,
+                          vertical: 4,
                         ),
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.2),
@@ -1270,16 +1284,16 @@ class _HomeScreenState extends State<HomeScreen>
                             Text(
                               'Explore',
                               style: GoogleFonts.nunitoSans(
-                                fontSize: 12,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w500,
                                 color: Colors.white,
                               ),
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 3),
                             const Icon(
                               IconlyLight.arrow_right,
                               color: Colors.white,
-                              size: 14,
+                              size: 12,
                             ),
                           ],
                         ),
@@ -2197,7 +2211,7 @@ class _HomeScreenState extends State<HomeScreen>
                                   ),
                                   child: const Center(
                                     child: Icon(
-                                      IconlyBold.document,
+                                      Icons.menu_book_rounded,
                                       color: Colors.white,
                                       size: 40,
                                     ),
@@ -2222,7 +2236,7 @@ class _HomeScreenState extends State<HomeScreen>
                               // Islamic pattern background
                               Center(
                                 child: Icon(
-                                  IconlyBold.document,
+                                  Icons.menu_book_rounded,
                                   color: Colors.white.withOpacity(0.3),
                                   size: 50,
                                 ),
@@ -2500,7 +2514,7 @@ class _HomeScreenState extends State<HomeScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(IconlyLight.document, size: 48, color: Colors.grey.shade400),
+          Icon(Icons.menu_book_rounded, size: 48, color: Colors.grey.shade400),
           const SizedBox(height: 16),
           Text(
             'No recommendations available',
@@ -2870,12 +2884,12 @@ class _HomeScreenState extends State<HomeScreen>
 
       // Fetch recommended Zakirs
       final recommendedZakirsUrl = Uri.parse(
-        'https://algodream.in/admin/api/get_recommended_zakir.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&limit=10',
+        'https://marsiyaapp.site/api/get_recommended_zakir.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&limit=10',
       );
 
       // Fetch recommended Noha Khans
       final recommendedNohaKhansUrl = Uri.parse(
-        'https://algodream.in/admin/api/get_recommended_noha_khan.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&limit=10',
+        'https://marsiyaapp.site/api/get_recommended_noha_khan.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&limit=10',
       );
 
       // Make parallel API calls for better performance

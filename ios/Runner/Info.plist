@@ -5,7 +5,19 @@
 
 	<!-- Required: microphone access (just_audio needs this even for playback) -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Kashmiri Marsiya uses the microphone for audio playback features.</string>
+	<string>Kashmiri Marsiya needs microphone access so you can record Marsiya and Noha audio.</string>
+
+	<!-- Required: photo library read access (image_picker / file_picker) -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Kashmiri Marsiya needs access to your photo library so you can choose a profile photo.</string>
+
+	<!-- Required: photo library write access (saving images) -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Kashmiri Marsiya needs permission to save photos to your library.</string>
+
+	<!-- Required: camera access (profile photo via camera) -->
+	<key>NSCameraUsageDescription</key>
+	<string>Kashmiri Marsiya needs camera access so you can take a new profile photo.</string>
 
 	<!-- Required: background audio playback (just_audio_background) -->
 	<key>UIBackgroundModes</key>

@@ -96,7 +96,7 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
       durationStr = "",
       views = "0";
   String imageUrl =
-          'https://algodream.in/admin/uploads/default_art.png', // default image
+          'https://marsiyaapp.site/uploads/default_art.png', // default image
       audioUrl = '';
   String? pdfUrl;
   Duration _duration = Duration.zero, _position = Duration.zero;
@@ -200,23 +200,30 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
   }
 
   Future<void> _setupAudio() async {
-    final currentSource = _player.audioSource;
-    if (currentSource is UriAudioSource) {
-      final currentTag = currentSource.tag as Map<String, dynamic>?;
-      if (currentTag?['audioId'] == widget.audioId) {
-        print("Audio already loaded for ID: ${widget.audioId}");
-        return;
+    final state = _player.processingState;
+
+    // If already loading or ready (buffering/ready/completed) for the SAME audio — do nothing
+    if (state == ProcessingState.loading ||
+        state == ProcessingState.buffering ||
+        state == ProcessingState.ready ||
+        state == ProcessingState.completed) {
+      final currentSource = _player.audioSource;
+      if (currentSource is UriAudioSource) {
+        final currentTag = currentSource.tag as Map<String, dynamic>?;
+        if (currentTag?['audioId'] == widget.audioId) {
+          print("Audio already loaded/loading for ID: ${widget.audioId} — skipping");
+          return;
+        }
       }
     }
 
+    // Player is idle OR it is loading/ready but for a DIFFERENT audio — reload
     print("Setting up audio for ID: ${widget.audioId}");
     print("Audio URL: $audioUrl");
 
     if (audioUrl.isNotEmpty) {
       try {
-        // Ensure Noha player is stopped before playing Marsiya
         coordPlayerPlayback(false);
-
         print("Loading audio source: $audioUrl");
         await _player.setAudioSource(
           AudioSource.uri(
@@ -224,17 +231,14 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
             tag: {'audioId': widget.audioId.toString()},
           ),
         );
-
         print("Audio source loaded successfully");
         await (await AudioSession.instance).setActive(true);
         print("Audio session activated");
-
         if (widget.autoPlay) {
           print("Auto-playing audio");
           await _player.play();
           if (mounted) setState(() => isWaiting = true);
         }
-
         print("Audio setup completed");
       } catch (e) {
         print("Audio setup error: $e");
@@ -246,11 +250,12 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
     }
   }
 
+
   Future<void> fetchAudioData() async {
     try {
       final res = await http.get(
         Uri.parse(
-          "https://algodream.in/admin/api/get_marsiya_audio_byId.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&audio_id=${widget.audioId}",
+          "https://marsiyaapp.site/api/get_marsiya_audio_byId.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&audio_id=${widget.audioId}",
         ),
       );
       if (res.statusCode == 200) {
@@ -315,7 +320,7 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
     try {
       final res = await http.get(
         Uri.parse(
-          "https://algodream.in/admin/api/get_author.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&author_id=${authorId.toString()}",
+          "https://marsiyaapp.site/api/get_author.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&author_id=${authorId.toString()}",
         ),
       );
       if (res.statusCode == 200) {
@@ -332,7 +337,7 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
     try {
       final res = await http.get(
         Uri.parse(
-          "https://algodream.in/admin/api/get_marsiya_audio_recommendation.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&audio_id=${widget.audioId}",
+          "https://marsiyaapp.site/api/get_marsiya_audio_recommendation.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&audio_id=${widget.audioId}",
         ),
       );
       if (res.statusCode == 200) {
@@ -365,20 +370,40 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
         if (mounted) setState(() => isWaiting = false);
       } else {
         print("Starting audio playback");
-        // Stop any playing noha audio before playing marsiya
         coordPlayerPlayback(false);
 
         if (_player.processingState == ProcessingState.idle) {
           print("Player is idle, setting up audio first");
           await _setupAudio();
+        } else if (_player.processingState == ProcessingState.loading) {
+          // Audio is still being loaded from initState — wait for it to become ready
+          print("Player is loading — waiting for ready state before calling play()");
+          await _player.processingStateStream
+              .firstWhere((s) =>
+                  s == ProcessingState.ready ||
+                  s == ProcessingState.buffering ||
+                  s == ProcessingState.idle)
+              .timeout(const Duration(seconds: 10), onTimeout: () => ProcessingState.idle);
+          // if it ended up idle after timeout, set up fresh
+          if (_player.processingState == ProcessingState.idle) {
+            print("Player timed out loading — setting up audio fresh");
+            await _setupAudio();
+          }
         }
 
-        print("Calling player.play()");
-        await _player.play();
-        if (mounted) setState(() => isWaiting = true);
-        print("Play() called successfully");
+        // Guard: only call play if the player is in a playable state
+        final ps = _player.processingState;
+        if (ps == ProcessingState.ready ||
+            ps == ProcessingState.buffering ||
+            ps == ProcessingState.completed) {
+          print("Calling player.play()");
+          await _player.play();
+          if (mounted) setState(() => isWaiting = true);
+          print("Play() called successfully");
+        } else {
+          print("Cannot play — player in state: $ps");
+        }
 
-        // ✅ Count view immediately when audio starts playing (only once per session)
         if (!_viewCounted && widget.audioId.isNotEmpty) {
           print('🎯 Counting view for Marsiya audioId: ${widget.audioId}');
           _viewCounted = true;
@@ -545,7 +570,7 @@ class _FullMarsiyaAudioPlayState extends State<FullMarsiyaAudioPlay>
       children: [
         _buildPillTab('Audio', IconlyLight.voice_2, 0),
         const SizedBox(width: 8),
-        _buildPillTab('Lyrics', IconlyLight.document, 1),
+        _buildPillTab('Lyrics', Icons.menu_book_rounded, 1),
       ],
     ),
   );

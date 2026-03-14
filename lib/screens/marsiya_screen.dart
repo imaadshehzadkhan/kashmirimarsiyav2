@@ -28,7 +28,7 @@ class _MarsiyaScreenState extends State<MarsiyaScreen>
 
   // Icons — more descriptive for each category
   static const IconData audioIcon = IconlyBold.voice_2;
-  static const IconData bookIcon = IconlyBold.paper;
+  static const IconData bookIcon = Icons.menu_book_rounded;
   static const IconData bookmarkIcon = IconlyBold.star;
   static const IconData wordIcon = IconlyBold.edit;
 
@@ -52,16 +52,16 @@ class _MarsiyaScreenState extends State<MarsiyaScreen>
       'color': const Color(0xFF0A5C3C), // Medium green
     },
     {
-      'titleEn': 'Selected Verses',
-      'titleUr': 'انتخاب',
-      'icon': bookmarkIcon,
+      'titleEn': 'Without Wazan',
+      'titleUr': 'رَوانی',
+      'icon': audioIcon,
       'screen': const IntikhaabScreen(),
       'color': const Color(0xFF1A7A4A), // Light green
     },
     {
       'titleEn': 'Word Meanings',
       'titleUr': 'تحت اللفظ',
-      'icon': wordIcon,
+      'icon': bookIcon,
       'screen': const TahtUlLafzScreen(),
       'color': const Color(0xFF0D4F36), // Forest green
     },
@@ -185,7 +185,7 @@ class _MarsiyaScreenState extends State<MarsiyaScreen>
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(
-                        IconlyBold.paper,
+                        Icons.menu_book_rounded,
                         color: primaryColor,
                         size: 18,
                       ),

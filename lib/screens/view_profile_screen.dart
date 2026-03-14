@@ -92,7 +92,7 @@ class _ViewProfileScreenState extends State<ViewProfileScreen>
       setState(() => _isLoading = true);
 
       final url = Uri.parse(
-        'https://algodream.in/admin/api/get_author_content.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&author_id=${widget.profileId}',
+        'https://marsiyaapp.site/api/get_author_content.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&author_id=${widget.profileId}',
       );
 
       final response = await http.get(url);
@@ -371,7 +371,7 @@ class _ViewProfileScreenState extends State<ViewProfileScreen>
     List<Widget> chips = [];
 
     if (_showMarsiyaTab && _marsiya.isNotEmpty) {
-      chips.add(_statChip(IconlyBold.document, '${_marsiya.length}', 'Marsiya'));
+      chips.add(_statChip(Icons.menu_book_rounded, '${_marsiya.length}', 'Marsiya'));
       chips.add(const SizedBox(width: 12));
     }
     if (_showNohaTab && _noha.isNotEmpty) {
@@ -490,7 +490,7 @@ class _ViewProfileScreenState extends State<ViewProfileScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              isMarsiya ? IconlyLight.document : IconlyLight.voice,
+              isMarsiya ? Icons.menu_book_rounded : IconlyLight.voice,
               size: 48,
               color: Colors.grey.shade300,
             ),
@@ -638,7 +638,7 @@ class _ViewProfileScreenState extends State<ViewProfileScreen>
                       imageUrl: item['image_url'] ??
                           item['imageUrl'] ??
                           _profile?.profileImage ??
-                          'https://algodream.in/admin/uploads/default_art.png',
+                          'https://marsiyaapp.site/uploads/default_art.png',
                       fit: BoxFit.cover,
                       placeholder: (context, url) => Container(
                         color: _primary.withOpacity(0.06),
@@ -652,7 +652,7 @@ class _ViewProfileScreenState extends State<ViewProfileScreen>
                       errorWidget: (context, url, error) => Container(
                         color: _primary.withOpacity(0.08),
                         child: Icon(
-                          isMarsiya ? IconlyLight.document : IconlyLight.voice,
+                          isMarsiya ? Icons.menu_book_rounded : IconlyLight.voice,
                           size: 20,
                           color: _primary,
                         ),

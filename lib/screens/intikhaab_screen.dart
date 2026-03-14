@@ -21,7 +21,7 @@ class IntikhaabScreen extends StatefulWidget {
 class _IntikhaabScreenState extends State<IntikhaabScreen>
     with SingleTickerProviderStateMixin {
   final String apiUrl =
-      "https://algodream.in/admin/api/get_short_marsiya_pdf.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI";
+      "https://marsiyaapp.site/api/get_short_marsiya_pdf.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI";
   bool _isLoading = true;
   bool _isError = false;
   String _errorMessage = '';
@@ -391,7 +391,7 @@ class _IntikhaabScreenState extends State<IntikhaabScreen>
                       ),
                       child: const Center(
                         child: Icon(
-                          IconlyLight.document,
+                          Icons.menu_book_rounded,
                           color: Colors.white,
                           size: 22,
                         ),

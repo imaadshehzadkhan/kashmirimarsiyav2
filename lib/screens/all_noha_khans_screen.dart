@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:cached_network_image/cached_network_image.dart';
+
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconly/iconly.dart';
 import '../widgets/universal_image.dart';
@@ -101,7 +101,7 @@ class _AllNohaKhansScreenState extends State<AllNohaKhansScreen> {
     try {
       final response = await http.get(
         Uri.parse(
-          'https://algodream.in/admin/api/get_all_noha_khans.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI',
+          'https://marsiyaapp.site/api/get_profiles_by_category.php?category=Noha+Khan&api_key=MOHAMMADASKERYMALIKFROMNOWLARI',
         ),
       );
 

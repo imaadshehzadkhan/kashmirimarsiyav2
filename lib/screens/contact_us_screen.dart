@@ -186,8 +186,8 @@ class _ContactUsScreenState extends State<ContactUsScreen>
               _buildContactRow(
                 IconlyBold.chat,
                 "Message on WhatsApp",
-                "+91 7889704442",
-                () => _launchWhatsApp('+917889704442'),
+                "+1 (940) 629-6878",
+                () => _launchWhatsApp('+19406296878'),
                 800,
                 color: const Color(0xFF25D366),
               ),

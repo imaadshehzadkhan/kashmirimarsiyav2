@@ -22,11 +22,21 @@ class UniversalImage extends StatelessWidget {
     this.borderRadius,
   });
 
+  // ── Sanitize URLs that came back from the server as localhost ─────────────
+  // The real upload path on marsiyaapp.site is /Kashmirmarsiyaadmin/uploads/...
+  static String sanitizeImageUrl(String url) {
+    if (url.isEmpty) return url;
+    return url
+        .replaceAll('http://localhost/admin/', 'https://marsiyaapp.site/Kashmirmarsiyaadmin/')
+        .replaceAll('http://localhost/', 'https://marsiyaapp.site/')
+        .replaceAll('http://127.0.0.1/admin/', 'https://marsiyaapp.site/Kashmirmarsiyaadmin/')
+        .replaceAll('http://127.0.0.1/', 'https://marsiyaapp.site/');
+    // URLs already containing marsiyaapp.site are returned unchanged.
+  }
+
   // Function to get CORS-enabled URL for web
   String _getCorsEnabledUrl(String originalUrl) {
     if (kIsWeb && originalUrl.isNotEmpty) {
-      // Try multiple CORS proxy services as fallback
-      // Option 1: allorigins.hexlet.app (more reliable)
       return 'https://images.weserv.nl/?url=${Uri.encodeComponent(originalUrl)}';
     }
     return originalUrl;
@@ -34,7 +44,24 @@ class UniversalImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveImageUrl = _getCorsEnabledUrl(imageUrl);
+    final cleanUrl = sanitizeImageUrl(imageUrl);
+
+    // Guard: if URL is empty or has no host, show placeholder immediately
+    final uri = Uri.tryParse(cleanUrl);
+    if (cleanUrl.isEmpty || uri == null || !uri.hasAuthority) {
+      return ClipRRect(
+        borderRadius: borderRadius ?? BorderRadius.zero,
+        child: errorWidget ??
+            Container(
+              width: width,
+              height: height,
+              color: Colors.grey.shade200,
+              child: const Icon(Icons.person, color: Colors.grey, size: 32),
+            ),
+      );
+    }
+
+    final effectiveImageUrl = _getCorsEnabledUrl(cleanUrl);
 
     // For web platform, use Image.network with CORS proxy
     if (kIsWeb) {
@@ -102,7 +129,7 @@ class UniversalImage extends StatelessWidget {
     return ClipRRect(
       borderRadius: borderRadius ?? BorderRadius.zero,
       child: CachedNetworkImage(
-        imageUrl: imageUrl,
+        imageUrl: cleanUrl,
         width: width,
         height: height,
         fit: fit,

@@ -45,7 +45,7 @@ class QuickActionsBar extends StatelessWidget {
                 context,
                 'Marsiya',
                 'Explore',
-                Icons.music_note_rounded,
+                Icons.menu_book_rounded,
                 () => _navigateToMarsiya(context),
               ),
             ),

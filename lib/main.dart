@@ -12,6 +12,8 @@ import 'screens/full_marsiya_screen.dart';
 import 'screens/marsiya_audio_screen.dart';
 import 'screens/full_noha_audio_play.dart';
 import 'screens/noha_audio_screen.dart';
+import 'package:provider/provider.dart';
+import 'providers/auth_provider.dart';
 import 'screens/view_profile_screen.dart';
 import 'widgets/persistent_mini_player.dart';
 
@@ -22,7 +24,14 @@ import 'widgets/persistent_mini_player.dart' show navigatorKey;
 final AudioPlayer globalAudioPlayer = AudioPlayer();
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 /// Root widget with a permanent Spotify-like dark theme.

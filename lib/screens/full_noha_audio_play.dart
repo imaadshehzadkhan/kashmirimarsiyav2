@@ -57,7 +57,7 @@ class _FullNohaAudioPlayState extends State<FullNohaAudioPlay>
       durationStr = "",
       views = "0";
   String imageUrl =
-          'https://algodream.in/admin/uploads/default_art.png', // default image
+          'https://marsiyaapp.site/uploads/default_art.png', // default image
       audioUrl = '';
   String? pdfUrl;
   Duration _duration = Duration.zero, _position = Duration.zero;
@@ -153,16 +153,26 @@ class _FullNohaAudioPlayState extends State<FullNohaAudioPlay>
   }
 
   Future<void> _setupAudio() async {
-    final currentSource = _player.audioSource;
-    if (currentSource is UriAudioSource) {
-      final currentTag = currentSource.tag as Map<String, dynamic>?;
-      if (currentTag?['nohaId'] == widget.nohaId) return;
+    final state = _player.processingState;
+
+    // If already loading or ready for the SAME audio — do nothing, avoid -11850
+    if (state == ProcessingState.loading ||
+        state == ProcessingState.buffering ||
+        state == ProcessingState.ready ||
+        state == ProcessingState.completed) {
+      final currentSource = _player.audioSource;
+      if (currentSource is UriAudioSource) {
+        final currentTag = currentSource.tag as Map<String, dynamic>?;
+        if (currentTag?['nohaId'] == widget.nohaId) {
+          print("Noha audio already loaded/loading for ID: ${widget.nohaId} — skipping");
+          return;
+        }
+      }
     }
+    // Player is idle OR loading a DIFFERENT audio — reload
     if (audioUrl.isNotEmpty) {
       try {
-        // Stop any playing marsiya audio before playing noha
         coordPlayerPlayback(true);
-
         await _player.setAudioSource(
           AudioSource.uri(
             Uri.parse(audioUrl),
@@ -180,11 +190,12 @@ class _FullNohaAudioPlayState extends State<FullNohaAudioPlay>
     }
   }
 
+
   Future<void> fetchNohaData() async {
     try {
       final res = await http.get(
         Uri.parse(
-          "https://algodream.in/admin/api/get_noha_audio_byId.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&noha_id=${widget.nohaId}",
+          "https://marsiyaapp.site/api/get_noha_audio_byId.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&noha_id=${widget.nohaId}",
         ),
       );
       if (res.statusCode == 200) {
@@ -258,7 +269,7 @@ class _FullNohaAudioPlayState extends State<FullNohaAudioPlay>
     try {
       final res = await http.get(
         Uri.parse(
-          "https://algodream.in/admin/api/get_author.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&author_id=${authorId.toString()}",
+          "https://marsiyaapp.site/api/get_author.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&author_id=${authorId.toString()}",
         ),
       );
       if (res.statusCode == 200) {
@@ -275,7 +286,7 @@ class _FullNohaAudioPlayState extends State<FullNohaAudioPlay>
     try {
       final res = await http.get(
         Uri.parse(
-          "https://algodream.in/admin/api/get_noha_audio_recommendation.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&noha_id=${widget.nohaId}",
+          "https://marsiyaapp.site/api/get_noha_audio_recommendation.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&noha_id=${widget.nohaId}",
         ),
       );
       if (res.statusCode == 200) {
@@ -302,16 +313,35 @@ class _FullNohaAudioPlayState extends State<FullNohaAudioPlay>
         await _player.pause();
         if (mounted) setState(() => isWaiting = false);
       } else {
-        // Stop any playing marsiya audio before playing noha
         coordPlayerPlayback(true);
 
         if (_player.processingState == ProcessingState.idle) {
           await _setupAudio();
+        } else if (_player.processingState == ProcessingState.loading) {
+          // Wait for loading to complete — do NOT call play() on a loading player
+          print("Noha player is loading — waiting for ready state before calling play()");
+          await _player.processingStateStream
+              .firstWhere((s) =>
+                  s == ProcessingState.ready ||
+                  s == ProcessingState.buffering ||
+                  s == ProcessingState.idle)
+              .timeout(const Duration(seconds: 10), onTimeout: () => ProcessingState.idle);
+          if (_player.processingState == ProcessingState.idle) {
+            await _setupAudio();
+          }
         }
-        await _player.play();
-        if (mounted) setState(() => isWaiting = true);
 
-        // ✅ Count view immediately when audio starts playing (only once per session)
+        // Only call play if in a playable state
+        final ps = _player.processingState;
+        if (ps == ProcessingState.ready ||
+            ps == ProcessingState.buffering ||
+            ps == ProcessingState.completed) {
+          await _player.play();
+          if (mounted) setState(() => isWaiting = true);
+        } else {
+          print("Cannot play Noha — player in state: $ps");
+        }
+
         if (!_viewCounted && widget.nohaId.isNotEmpty) {
           print('🎯 Counting view for Noha nohaId: ${widget.nohaId}');
           _viewCounted = true;
@@ -472,7 +502,7 @@ class _FullNohaAudioPlayState extends State<FullNohaAudioPlay>
       children: [
         _buildPillTab('Audio', IconlyLight.voice_2, 0),
         const SizedBox(width: 8),
-        _buildPillTab('Lyrics', IconlyLight.document, 1),
+        _buildPillTab('Lyrics', Icons.menu_book_rounded, 1),
       ],
     ),
   );

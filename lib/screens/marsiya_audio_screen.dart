@@ -170,7 +170,7 @@ class _MarsiyaAudioScreenState extends State<MarsiyaAudioScreen>
 
     // Adapted URL to support pagination
     final url =
-        "https://algodream.in/admin/api/get_marsiya.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&page=${page.toString()}&limit=${_itemsPerPage.toString()}";
+        "https://marsiyaapp.site/api/get_marsiya.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&page=${page.toString()}&limit=${_itemsPerPage.toString()}";
 
     try {
       // Try to get from cache first
@@ -271,7 +271,7 @@ class _MarsiyaAudioScreenState extends State<MarsiyaAudioScreen>
 
   Future<void> fetchAuthor(String authorId) async {
     final url =
-        "https://algodream.in/admin/api/get_author.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&author_id=$authorId";
+        "https://marsiyaapp.site/api/get_author.php?api_key=MOHAMMADASKERYMALIKFROMNOWLARI&author_id=$authorId";
 
     try {
       print('🔄 Fetching author for ID: $authorId');
@@ -736,7 +736,7 @@ class _MarsiyaAudioScreenState extends State<MarsiyaAudioScreen>
       height: 34,
       child: Row(
         children: [
-          _buildPillTab(0, 'All', IconlyLight.document),
+          _buildPillTab(0, 'All', Icons.menu_book_rounded),
           const SizedBox(width: 6),
           _buildPillTab(1, 'Recent', IconlyLight.time_circle),
           const SizedBox(width: 6),
@@ -858,7 +858,7 @@ class _MarsiyaAudioScreenState extends State<MarsiyaAudioScreen>
                       ),
                       child: Center(
                         child: Icon(
-                          isPdf ? IconlyLight.document : IconlyLight.play,
+                          isPdf ? Icons.menu_book_rounded : IconlyLight.play,
                           color: Colors.white,
                           size: 18,
                         ),

@@ -187,7 +187,7 @@ class _AboutUsScreenState extends State<AboutUsScreen>
               const SizedBox(height: 8),
 
               _buildParagraph(
-                "Our team at ADTS is committed to the success of this project. We are continuously working to enhance the app and ensure these important cultural traditions endure for future generations.",
+                "Our team at ADTS Technologies is committed to the success of this project. We are continuously working to enhance the app and ensure these important cultural traditions endure for future generations.",
                 700,
               ),
 
@@ -211,7 +211,7 @@ class _AboutUsScreenState extends State<AboutUsScreen>
                 child: SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: () => _launchWhatsApp('+917889704442'),
+                    onPressed: () => _launchWhatsApp('+19406296878'),
                     icon: const Icon(IconlyBold.message, size: 16),
                     label: Text(
                       "Join Our Mission",
@@ -268,8 +268,8 @@ class _AboutUsScreenState extends State<AboutUsScreen>
               _buildContactRow(
                 IconlyBold.chat,
                 "Message on WhatsApp",
-                "+91 7889704442",
-                () => _launchWhatsApp('+917889704442'),
+                "+1 (940) 629-6878",
+                () => _launchWhatsApp('+19406296878'),
                 1400,
                 color: const Color(0xFF25D366),
               ),
