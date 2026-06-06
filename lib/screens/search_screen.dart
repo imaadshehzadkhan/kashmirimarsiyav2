@@ -31,6 +31,11 @@ class _SearchScreenState extends State<SearchScreen>
     super.initState();
     _loadRecentSearches();
 
+    // Auto-focus the search field immediately
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocusNode.requestFocus();
+    });
+
     _searchController.addListener(() {
       setState(() {
         _searchQuery = _searchController.text;
@@ -145,74 +150,73 @@ class _SearchScreenState extends State<SearchScreen>
 
   Widget _buildSearchHeader() {
     return Container(
-      padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 8,
-        left: 16,
-        right: 16,
-        bottom: 8,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Color(0xFF0B3D2E),
+            Color(0xFF0F5235),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
       ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+      padding: EdgeInsets.only(
+        top: MediaQuery.of(context).padding.top + 10,
+        left: 8,
+        right: 12,
+        bottom: 12,
       ),
       child: Row(
         children: [
-          // Back button
-          if (_isSearching)
-            IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.black87),
-              onPressed: () {
-                setState(() {
-                  _isSearching = false;
-                  _searchController.clear();
-                });
-              },
-            ),
+          // Back button — always visible, pops the screen
+          IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                color: Colors.white, size: 20),
+            onPressed: () => Navigator.of(context).pop(),
+            splashRadius: 22,
+          ),
 
           // Search field
           Expanded(
             child: Container(
-              height: 48,
+              height: 46,
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(8),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.12),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: TextField(
                 controller: _searchController,
                 focusNode: _searchFocusNode,
-                style: TextStyle(color: Colors.black87),
+                style: GoogleFonts.poppins(
+                    color: Colors.black87, fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: 'Search Marsiya, Noha, or audio...',
-                  hintStyle: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 14,
+                  hintText: 'Search marsiya, noha, artists…',
+                  hintStyle: GoogleFonts.poppins(
+                    color: Colors.grey.shade400,
+                    fontSize: 13,
                   ),
                   prefixIcon: Icon(
                     IconlyLight.search,
-                    color: Colors.grey.shade600,
+                    color: const Color(0xFF0B3D2E),
                     size: 20,
                   ),
-                  suffixIcon:
-                      _searchQuery.isNotEmpty
-                          ? IconButton(
-                            icon: Icon(
-                              Icons.close,
-                              color: Colors.grey.shade600,
-                              size: 20,
-                            ),
-                            onPressed: () {
-                              _searchController.clear();
-                            },
-                          )
-                          : null,
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close_rounded,
+                              color: Colors.grey, size: 18),
+                          onPressed: () => _searchController.clear(),
+                        )
+                      : null,
                   border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: 13),
                 ),
                 onSubmitted: (value) {
                   if (value.trim().isNotEmpty) {

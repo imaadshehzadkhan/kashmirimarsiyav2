@@ -274,6 +274,18 @@ class _AboutUsScreenState extends State<AboutUsScreen>
                 color: const Color(0xFF25D366),
               ),
 
+              const SizedBox(height: 12),
+
+              // Website
+              _buildContactRow(
+                IconlyBold.discovery,
+                "Visit Our Website",
+                "adtstechnologies.com",
+                () => _launchUrl('https://adtstechnologies.com'),
+                1500,
+                color: accentColor,
+              ),
+
               const SizedBox(height: 32),
 
               // Footer
@@ -424,6 +436,15 @@ class _AboutUsScreenState extends State<AboutUsScreen>
         .animate(controller: _controller)
         .fadeIn(delay: delay.ms, duration: 600.ms)
         .slideX(delay: delay.ms, begin: 20, end: 0, duration: 600.ms);
+  }
+
+  Future<void> _launchUrl(String url) async {
+    if (!await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    )) {
+      debugPrint('Could not launch $url');
+    }
   }
 
   // URL launcher methods

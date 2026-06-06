@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconly/iconly.dart';
 import 'noha_audio_screen.dart';
+import 'noha_pdf_screen.dart';
 import 'main_navigation_screen.dart';
 
 class NohaScreen extends StatefulWidget {
@@ -37,6 +38,13 @@ class _NohaScreenState extends State<NohaScreen>
       'icon': audioIcon,
       'screen': const NohaAudioScreen(),
       'color': const Color(0xFF008C5F), // Green
+    },
+    {
+      'titleEn': 'Noha PDFs',
+      'titleUr': 'مکمل نوحے',
+      'icon': Icons.menu_book_rounded,
+      'screen': const NohaPdfScreen(),
+      'color': const Color(0xFF006B48), // Darker green
     },
   ];
 
@@ -118,7 +126,10 @@ class _NohaScreenState extends State<NohaScreen>
                             Navigator.of(context).pop();
                           } else {
                             final MainNavigationScreenState? parentState =
-                                context.findAncestorStateOfType<MainNavigationScreenState>();
+                                context
+                                    .findAncestorStateOfType<
+                                      MainNavigationScreenState
+                                    >();
                             if (parentState != null) {
                               parentState.changeTab(0);
                             } else {
@@ -225,12 +236,13 @@ class _NohaScreenState extends State<NohaScreen>
                   child: GridView.builder(
                     physics: const BouncingScrollPhysics(),
                     itemCount: sections.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: 1.45,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 1.45,
+                        ),
                     itemBuilder: (context, index) {
                       final section = sections[index];
                       return _buildCategoryCard(
@@ -286,10 +298,7 @@ class _NohaScreenState extends State<NohaScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      cardColor,
-                      cardColor.withOpacity(0.75),
-                    ],
+                    colors: [cardColor, cardColor.withOpacity(0.75)],
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [

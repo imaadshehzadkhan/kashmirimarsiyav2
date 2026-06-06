@@ -16,7 +16,7 @@ class RecorderScreen extends StatefulWidget {
 
 class _RecorderScreenState extends State<RecorderScreen>
     with SingleTickerProviderStateMixin {
-  final Record _recorder = Record();
+  final AudioRecorder _recorder = AudioRecorder();
   bool _isRecording = false;
   bool _isPaused   = false;
   bool _isSaved    = false;      // after Save is tapped
@@ -81,10 +81,12 @@ class _RecorderScreenState extends State<RecorderScreen>
     final path = '${dir.path}/rec_${DateTime.now().millisecondsSinceEpoch}.m4a';
 
     await _recorder.start(
+      const RecordConfig(
+        encoder: AudioEncoder.aacLc,
+        bitRate: 128000,
+        sampleRate: 44100,
+      ),
       path: path,
-      encoder: AudioEncoder.aacLc,
-      bitRate: 128000,
-      samplingRate: 44100,
     );
 
     _recordedPath = path;

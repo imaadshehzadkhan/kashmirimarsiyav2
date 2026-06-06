@@ -191,7 +191,7 @@ class _UploadContentScreenState extends State<UploadContentScreen> {
       return;
     }
     final dur = _durationController.text.trim();
-    if (dur.isEmpty) {
+    if (_isAudio && dur.isEmpty) {
       _showSnack('Please enter the duration (e.g. 04:30).', isError: true);
       return;
     }
@@ -202,10 +202,12 @@ class _UploadContentScreenState extends State<UploadContentScreen> {
       return;
     }
 
-    // 2-hour limit (7200 seconds) — size proxy: ~115MB for 128kbps/2h
     const maxBytes = 115 * 1024 * 1024;
-    if (bytes.length > maxBytes) {
+    if (_isAudio && bytes.length > maxBytes) {
       _showSnack('File too large. Maximum duration is 2 hours (≈115 MB).', isError: true);
+      return;
+    } else if (!_isAudio && bytes.length > 50 * 1024 * 1024) {
+      _showSnack('File too large. Maximum PDF size is 50 MB.', isError: true);
       return;
     }
 
@@ -220,7 +222,7 @@ class _UploadContentScreenState extends State<UploadContentScreen> {
       title: _titleController.text.trim(),
       fileBytes: bytes,
       fileName: _selectedFile!.name,
-      duration: dur,
+      duration: _isAudio ? dur : null,
     );
 
     if (!mounted) return;
@@ -363,24 +365,26 @@ class _UploadContentScreenState extends State<UploadContentScreen> {
                         const SizedBox(height: 22),
 
                         // Duration — auto-detected, manually editable
-                        _buildLabel('Duration * (MM:SS)'),
-                        const SizedBox(height: 8),
-                        if (_detectingDur)
-                          Container(
-                            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade50,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.grey.shade200),
-                            ),
-                            child: Row(children: [
-                              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: primaryColor)),
-                              const SizedBox(width: 12),
-                              Text('Detecting duration…', style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey.shade500)),
-                            ]),
-                          )
-                        else
-                          _buildTextField(controller: _durationController, hint: 'e.g. 04:30', icon: Icons.timer_outlined),
+                        if (_isAudio) ...[
+                          _buildLabel('Duration * (MM:SS)'),
+                          const SizedBox(height: 8),
+                          if (_detectingDur)
+                            Container(
+                              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade50,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.grey.shade200),
+                              ),
+                              child: Row(children: [
+                                const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: primaryColor)),
+                                const SizedBox(width: 12),
+                                Text('Detecting duration…', style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey.shade500)),
+                              ]),
+                            )
+                          else
+                            _buildTextField(controller: _durationController, hint: 'e.g. 04:30', icon: Icons.timer_outlined),
+                        ],
 
                         if (_isUploading) ...[
                           const SizedBox(height: 20),

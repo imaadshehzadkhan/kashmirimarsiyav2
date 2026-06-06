@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
-import 'auth/phone_input_screen.dart';
+import 'auth/heritage_landing_screen.dart';
 import 'auth/otp_login_screen.dart';
 import 'auth/create_profile_screen.dart';
 import 'auth/pending_approval_screen.dart';
@@ -33,7 +33,7 @@ class ProfileTabScreen extends StatelessWidget {
         );
         
       case AuthStatus.unauthenticated:
-        return const PhoneInputScreen();
+        return const HeritageLandingScreen();
         
       case AuthStatus.phoneEntered:
         final phone = context.read<AuthProvider>().phoneNumber ?? '';

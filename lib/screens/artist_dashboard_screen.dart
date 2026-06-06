@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
@@ -163,11 +165,57 @@ class _ArtistDashboardScreenState extends State<ArtistDashboardScreen>
         return;
       }
 
-      final userData    = await AuthService.getUserData();
+      var userData    = await AuthService.getUserData();
       final token       = await AuthService.getToken();
 
       debugPrint('[Dashboard] token=$token');
       debugPrint('[Dashboard] userData=$userData');
+      
+      // Fetch up-to-date views from public profile endpoint
+      final authorIdForViews = userData?['id'] ?? userData?['user_id'] ?? userData?['author_id'];
+      if (authorIdForViews != null) {
+        try {
+          int parsedViews = 0;
+          final apiKey = 'MOHAMMADASKERYMALIKFROMNOWLARI';
+          
+          // Try fetching from all zakirs
+          final zakirUrl = Uri.parse('https://marsiyaapp.site/api/get_all_zakirs.php?api_key=$apiKey');
+          var resp = await http.get(zakirUrl);
+          if (resp.statusCode == 200) {
+            final json = jsonDecode(resp.body);
+            if (json['status'] == 'success') {
+              final list = json['data'] as List;
+              final match = list.firstWhere((item) => item['id'].toString() == authorIdForViews.toString(), orElse: () => null);
+              if (match != null) {
+                parsedViews = int.tryParse(match['total_views']?.toString() ?? '0') ?? 0;
+              }
+            }
+          }
+          
+          // If not found or zero, try fetching from all noha khans
+          if (parsedViews == 0) {
+             final nohaUrl = Uri.parse('https://marsiyaapp.site/api/get_all_noha_khans.php?api_key=$apiKey');
+             resp = await http.get(nohaUrl);
+             if (resp.statusCode == 200) {
+               final json = jsonDecode(resp.body);
+               if (json['status'] == 'success') {
+                  final list = json['data'] as List;
+                  final match = list.firstWhere((item) => item['id'].toString() == authorIdForViews.toString(), orElse: () => null);
+                  if (match != null) {
+                    parsedViews = int.tryParse(match['total_views']?.toString() ?? '0') ?? 0;
+                  }
+               }
+             }
+          }
+          
+          final updatedUserData = Map<String, dynamic>.from(userData ?? {});
+          updatedUserData['total_views'] = parsedViews;
+          await AuthService.saveUserData(updatedUserData);
+          userData = updatedUserData;
+        } catch (e) {
+          debugPrint('[Dashboard] Failed to fetch up-to-date views: $e');
+        }
+      }
 
       if (!mounted) return;
 
@@ -813,10 +861,19 @@ class _ArtistDashboardScreenState extends State<ArtistDashboardScreen>
             _statCard('Nohas', nohaCount.toString(), Icons.mic_rounded, const Color(0xFFF3E8FF), const Color(0xFF7C3AED)),
             const SizedBox(width: 12),
           ],
-          _statCard('Views', totalViews.toString(), Icons.visibility_rounded, const Color(0xFFE8F5E9), _green),
+          _statCard('Views', _formatCount(totalViews), Icons.visibility_rounded, const Color(0xFFE8F5E9), _green),
         ],
       ),
     );
+  }
+
+  String _formatCount(int count) {
+    if (count >= 1000000) {
+      return '${(count / 1000000).toStringAsFixed(1)}M';
+    } else if (count >= 1000) {
+      return '${(count / 1000).toStringAsFixed(1)}K';
+    }
+    return count.toString();
   }
 
   Widget _statCard(String label, String val, IconData icon, Color bgColor, Color iconColor) => Expanded(

@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 // Result types for search
 enum SearchResultType { marsiya, noha, audio, profile }
@@ -10,7 +12,7 @@ class SearchResult {
   final String? subtitle;
   final SearchResultType type;
   final String? imageUrl;
-  final Map<String, dynamic> data; // Additional data for the result
+  final Map<String, dynamic> data;
 
   SearchResult({
     required this.id,
@@ -23,163 +25,134 @@ class SearchResult {
 }
 
 class AppSearchService {
-  // Search across the entire app
+  static const _baseUrl = 'https://marsiyaapp.site/api';
+  static const _apiKey = 'MOHAMMADASKERYMALIKFROMNOWLARI';
+
+  // ─── Main entry ────────────────────────────────────────────────────────────
+  /// Searches across marsiya texts, noha texts, audio tracks and artist profiles.
+  /// [query] is matched as a case-insensitive substring so "ya" finds "marsiya".
   static Future<List<SearchResult>> searchAll(String query) async {
-    if (query.trim().isEmpty) {
-      return [];
-    }
+    if (query.trim().isEmpty) return [];
 
-    final normalizedQuery = query.toLowerCase().trim();
+    final q = query.toLowerCase().trim();
 
-    // Perform searches in parallel for better performance
     final results = await Future.wait([
-      searchMarsiya(normalizedQuery),
-      searchNoha(normalizedQuery),
-      searchAudio(normalizedQuery),
-      searchProfiles(normalizedQuery),
+      _searchMarsiya(q),
+      _searchNoha(q),
+      _searchProfiles(q),
     ]);
 
-    // Flatten the results
     return results.expand((x) => x).toList();
   }
 
-  // Search in marsiya content
-  static Future<List<SearchResult>> searchMarsiya(
-    String normalizedQuery,
-  ) async {
-    // This would be replaced with actual API calls or database queries
-    // For now, just returning dummy data
-
-    await Future.delayed(
-      const Duration(milliseconds: 300),
-    ); // Simulate network delay
-
-    // Mock results
-    final List<SearchResult> results = [];
-
-    // Add your marsiya search implementation here
-    // Example:
-    if ('marsiya'.contains(normalizedQuery)) {
-      results.add(
-        SearchResult(
-          id: 'marsiya1',
-          title: 'Sample Marsiya',
-          subtitle: 'Author: Sample Author',
-          type: SearchResultType.marsiya,
-          data: {'author': 'Sample Author', 'language': 'Kashmiri'},
-        ),
+  // ─── Marsiya search ────────────────────────────────────────────────────────
+  static Future<List<SearchResult>> _searchMarsiya(String q) async {
+    try {
+      final url = Uri.parse(
+        '$_baseUrl/get_marsiya.php?api_key=$_apiKey',
       );
-    }
+      final res = await http.get(url).timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return [];
 
-    return results;
+      final json = jsonDecode(res.body);
+      final items = (json['data'] as List? ?? []);
+
+      return items
+          .where((item) {
+            final title   = (item['title']   ?? '').toString().toLowerCase();
+            final author  = (item['author']  ?? '').toString().toLowerCase();
+            final content = (item['content'] ?? '').toString().toLowerCase();
+            return title.contains(q) || author.contains(q) || content.contains(q);
+          })
+          .map((item) => SearchResult(
+                id: item['id']?.toString() ?? '',
+                title: item['title'] ?? 'Unknown Marsiya',
+                subtitle: item['author'] != null ? 'By ${item['author']}' : null,
+                type: SearchResultType.marsiya,
+                imageUrl: item['image_url'],
+                data: Map<String, dynamic>.from(item),
+              ))
+          .take(20)
+          .toList();
+    } catch (e) {
+      debugPrint('Marsiya search error: $e');
+      return [];
+    }
   }
 
-  // Search in noha content
-  static Future<List<SearchResult>> searchNoha(String normalizedQuery) async {
-    await Future.delayed(
-      const Duration(milliseconds: 250),
-    ); // Simulate network delay
-
-    // Mock results
-    final List<SearchResult> results = [];
-
-    // Add your noha search implementation here
-    // Example:
-    if ('noha'.contains(normalizedQuery)) {
-      results.add(
-        SearchResult(
-          id: 'noha1',
-          title: 'Sample Noha',
-          subtitle: 'By: Sample Artist',
-          type: SearchResultType.noha,
-          data: {'artist': 'Sample Artist', 'year': '2023'},
-        ),
+  // ─── Noha search ──────────────────────────────────────────────────────────
+  static Future<List<SearchResult>> _searchNoha(String q) async {
+    try {
+      final url = Uri.parse(
+        '$_baseUrl/get_noha.php?api_key=$_apiKey',
       );
-    }
+      final res = await http.get(url).timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return [];
 
-    return results;
+      final json = jsonDecode(res.body);
+      final items = (json['data'] as List? ?? []);
+
+      return items
+          .where((item) {
+            final title  = (item['title']  ?? '').toString().toLowerCase();
+            final artist = (item['artist'] ?? '').toString().toLowerCase();
+            return title.contains(q) || artist.contains(q);
+          })
+          .map((item) => SearchResult(
+                id: item['id']?.toString() ?? '',
+                title: item['title'] ?? 'Unknown Noha',
+                subtitle: item['artist'] != null ? 'By ${item['artist']}' : null,
+                type: SearchResultType.noha,
+                imageUrl: item['image_url'],
+                data: Map<String, dynamic>.from(item),
+              ))
+          .take(20)
+          .toList();
+    } catch (e) {
+      debugPrint('Noha search error: $e');
+      return [];
+    }
   }
 
-  // Search in audio content
-  static Future<List<SearchResult>> searchAudio(String normalizedQuery) async {
-    await Future.delayed(
-      const Duration(milliseconds: 200),
-    ); // Simulate network delay
-
-    // Mock results
-    final List<SearchResult> results = [];
-
-    // Add your audio search implementation here
-    // Example:
-    if ('audio'.contains(normalizedQuery)) {
-      // Add a marsiya audio example
-      results.add(
-        SearchResult(
-          id: 'audio1',
-          title: 'Sample Marsiya Audio',
-          subtitle: 'Duration: 5:30',
-          type: SearchResultType.audio,
-          data: {
-            'duration': '5:30',
-            'fileSize': '8.2 MB',
-            'contentType': 'marsiya',
-          },
-        ),
+  // ─── Profile search ────────────────────────────────────────────────────────
+  static Future<List<SearchResult>> _searchProfiles(String q) async {
+    try {
+      final url = Uri.parse(
+        '$_baseUrl/get_profiles.php?api_key=$_apiKey',
       );
+      final res = await http.get(url).timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return [];
 
-      // Add a noha audio example
-      results.add(
-        SearchResult(
-          id: 'audio2',
-          title: 'Sample Noha Audio',
-          subtitle: 'Duration: 4:15',
-          type: SearchResultType.audio,
-          data: {
-            'duration': '4:15',
-            'fileSize': '7.4 MB',
-            'contentType': 'noha',
-          },
-        ),
-      );
+      final json = jsonDecode(res.body);
+      final items = (json['data'] as List? ?? []);
+
+      return items
+          .where((item) {
+            final name     = (item['name']     ?? '').toString().toLowerCase();
+            final category = (item['category'] ?? '').toString().toLowerCase();
+            final location = (item['location'] ?? '').toString().toLowerCase();
+            return name.contains(q) || category.contains(q) || location.contains(q);
+          })
+          .map((item) => SearchResult(
+                id: item['id']?.toString() ?? '',
+                title: item['name'] ?? 'Unknown Artist',
+                subtitle: item['category'],
+                type: SearchResultType.profile,
+                imageUrl: item['profile_image_url'],
+                data: Map<String, dynamic>.from(item),
+              ))
+          .take(15)
+          .toList();
+    } catch (e) {
+      debugPrint('Profile search error: $e');
+      return [];
     }
-
-    return results;
   }
 
-  // Search in profiles
-  static Future<List<SearchResult>> searchProfiles(
-    String normalizedQuery,
-  ) async {
-    await Future.delayed(
-      const Duration(milliseconds: 150),
-    ); // Simulate network delay
-
-    // Mock results
-    final List<SearchResult> results = [];
-
-    // Add your profile search implementation here
-    // Example:
-    if ('profile'.contains(normalizedQuery)) {
-      results.add(
-        SearchResult(
-          id: 'profile1',
-          title: 'Sample Profile',
-          subtitle: 'Role: Zakir',
-          type: SearchResultType.profile,
-          imageUrl: 'assets/images/logo.png',
-          data: {'role': 'Zakir', 'location': 'Kashmir'},
-        ),
-      );
-    }
-
-    return results;
-  }
-
-  // Helper method to navigate to the appropriate screen based on result type
+  // ─── Navigation helper ────────────────────────────────────────────────────
   static void navigateToResult(BuildContext context, SearchResult result) {
     switch (result.type) {
       case SearchResultType.marsiya:
-        // Navigate to the full marsiya screen
         Navigator.pushNamed(
           context,
           '/full_marsiya_screen',
@@ -187,7 +160,6 @@ class AppSearchService {
         );
         break;
       case SearchResultType.noha:
-        // Navigate to the full noha screen
         Navigator.pushNamed(
           context,
           '/full_noha_screen',
@@ -195,27 +167,16 @@ class AppSearchService {
         );
         break;
       case SearchResultType.audio:
-        // For audio results, check what type of content it is
-        // and navigate to the appropriate player
         final contentType = result.data['contentType'] ?? 'noha';
-        if (contentType == 'marsiya') {
-          // Navigate to marsiya audio player
-          Navigator.pushNamed(
-            context,
-            '/marsiya_audio_screen',
-            arguments: {'id': result.id, 'title': result.title},
-          );
-        } else {
-          // Navigate to noha audio player
-          Navigator.pushNamed(
-            context,
-            '/noha_audio_screen',
-            arguments: {'id': result.id, 'title': result.title},
-          );
-        }
+        Navigator.pushNamed(
+          context,
+          contentType == 'marsiya'
+              ? '/marsiya_audio_screen'
+              : '/noha_audio_screen',
+          arguments: {'id': result.id, 'title': result.title},
+        );
         break;
       case SearchResultType.profile:
-        // Navigate to profile screen
         Navigator.pushNamed(
           context,
           '/view_profile_screen',

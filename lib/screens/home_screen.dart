@@ -34,6 +34,7 @@ import 'history_screen.dart';
 import '../widgets/quick_actions_bar.dart';
 import '../widgets/sponsored_ad_banner.dart';
 import '../widgets/skeleton_loader.dart';
+import '../services/home_data_cache.dart';
 import 'all_profiles_screen.dart';
 import 'all_zakirs_screen.dart';
 import 'all_noha_khans_screen.dart';
@@ -48,7 +49,10 @@ import '../services/view_tracking_service.dart';
 import 'search_screen.dart';
 import 'auth/create_profile_screen.dart';
 import 'auth/phone_input_screen.dart';
+import 'auth/heritage_landing_screen.dart';
 import 'artist_dashboard_screen.dart';
+import 'main_navigation_screen.dart';
+import '../widgets/video_banner_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -76,14 +80,7 @@ class _HomeScreenState extends State<HomeScreen>
   Timer? _artistAutoScrollTimer;
   final int _currentArtistIndex = 0;
 
-  String _fajr = '';
-  String _sunrise = '';
-  String _dhuhr = '';
-  String _maghrib = '';
-  String _midnight = '';
-
-  String _hijriDate = '';
-  String _gregorianDate = '';
+  // Prayer time variables removed — header now uses Spotify-style branding
 
   bool _isLoading = true;
   bool _isLoadingAds = true;
@@ -109,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen>
   final List<Map<String, dynamic>> features = [
     {'label': 'About Us', 'icon': Icons.info_outline},
     {'label': 'Education', 'icon': Icons.school},
-    {'label': 'Contact Us', 'icon': Icons.contact_mail},
+    {'label': 'Community', 'icon': Icons.people},
   ];
 
   // Real data for Recommended Marsiya from API
@@ -117,6 +114,9 @@ class _HomeScreenState extends State<HomeScreen>
   bool _isLoadingRecommendations = true;
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  // Header chip selection (0=All, 1=Marsiya, 2=Noha, 3=Zakirs, 4=Artists)
+  int _selectedChipIndex = 0;
 
   @override
   void initState() {
@@ -141,15 +141,51 @@ class _HomeScreenState extends State<HomeScreen>
 
   // Preload data before the animation starts
   Future<void> _preloadData() async {
-    // Set initial loading state
+    // If splash screen already fetched everything, use it immediately — no skeleton!
+    if (HomeDataCache.instance.isReady) {
+      final cache = HomeDataCache.instance;
+      setState(() {
+        _posters
+          ..clear()
+          ..addAll(cache.postersRaw.map((p) => PosterItem(
+                title: p['poster_name'] ?? '',
+                imageUrl: p['poster_url'] ?? '',
+              )))
+          ..addAll(_dummyVideoBanners());
+        _adItems = cache.adsRaw.map((a) => AdBannerItem(
+              imageUrl: a['image_url'] ?? '',
+              title: a['title'] ?? '',
+              description: a['description'],
+              onTap: () {
+                final url = a['link_url'] ?? '';
+                if (url.isNotEmpty) launchUrl(Uri.parse(url));
+              },
+            )).toList();
+        _profilesByCategory = {
+          for (final key in ['Zakir', 'Noha Khan', 'Both'])
+            key: (cache.profilesByCategory[key] ?? [])
+                .map((p) => ArtistItem.fromJson(p))
+                .toList(),
+        };
+        _recommendedMarsiya      = cache.marsiyaRecommendationsRaw;
+        _isLoading               = false;
+        _isLoadingAds            = false;
+        _isLoadingProfiles       = false;
+        _isLoadingRecommendations = false;
+      });
+      _animController.forward();
+      _startAutoScroll();
+      _fetchPopupMessage(); // server popup only — no fallback
+      return;
+    }
+
+    // Fallback: fetch on our own (e.g. cache miss on hot-restart in debug mode)
     _isLoading = true;
     _isLoadingAds = true;
     _isLoadingProfiles = true;
 
     try {
-      // Start fetching data in parallel
       await Future.wait([
-        _fetchPrayerTimes(),
         _fetchPosters(),
         _fetchPaidPromotions(),
         _fetchProfilesByCategory(),
@@ -159,19 +195,11 @@ class _HomeScreenState extends State<HomeScreen>
       debugPrint('Error preloading data: $e');
     }
 
-    // Only animate and start auto-scroll if still mounted
     if (mounted) {
-      // Now that data is loaded, start animations
       _animController.forward();
       _startAutoScroll();
-
-      // Setup popup with retry
-      _setupPopupMessageWithRetry();
-
-      // Update the state to reflect loaded data
-      setState(() {
-        _isLoading = false;
-      });
+      _fetchPopupMessage();
+      setState(() => _isLoading = false);
     }
   }
 
@@ -191,58 +219,42 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _refreshData() async {
-    setState(() {
-      _isRefreshing = true;
-      _isLoading = true;
-      _isLoadingAds = true;
-      _isLoadingProfiles = true;
-    });
-
+    setState(() => _isRefreshing = true);
     try {
-      await Future.delayed(const Duration(milliseconds: 1000));
-      await _fetchPrayerTimes();
-      await _fetchPosters();
-      await _fetchPaidPromotions();
-      await _fetchProfilesByCategory();
-    } finally {
-      setState(() {
-        _isLoading = false;
-        _isRefreshing = false;
-      });
-    }
-    return;
-  }
-
-  Future<void> _fetchPrayerTimes() async {
-    try {
-      final url = Uri.parse(
-        'https://api.aladhan.com/v1/timingsByCity?city=Srinagar&country=India&method=12',
-      );
-      final response = await http.get(url);
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final timings = data['data']['timings'];
-        final date = data['data']['date'];
+      await HomeDataCache.instance.refresh();
+      final cache = HomeDataCache.instance;
+      if (mounted) {
         setState(() {
-          _fajr = timings['Fajr'] ?? '';
-          _sunrise = timings['Sunrise'] ?? '';
-          _dhuhr = timings['Dhuhr'] ?? '';
-          _maghrib = timings['Maghrib'] ?? '';
-          _midnight = timings['Midnight'] ?? '';
-          _hijriDate =
-              '${date['hijri']['day']} ${date['hijri']['month']['en']} ${date['hijri']['year']}';
-          _gregorianDate =
-              '${date['gregorian']['day']} ${date['gregorian']['month']['en']} ${date['gregorian']['year']}';
-          _isLoading = false;
+          _posters
+            ..clear()
+            ..addAll(cache.postersRaw.map((p) => PosterItem(
+                  title: p['poster_name'] ?? '',
+                  imageUrl: p['poster_url'] ?? '',
+                )))
+            ..addAll(_dummyVideoBanners());
+          _adItems = cache.adsRaw.map((a) => AdBannerItem(
+                imageUrl: a['image_url'] ?? '',
+                title: a['title'] ?? '',
+                description: a['description'],
+                onTap: () {
+                  final url = a['link_url'] ?? '';
+                  if (url.isNotEmpty) launchUrl(Uri.parse(url));
+                },
+              )).toList();
+          _profilesByCategory = {
+            for (final key in ['Zakir', 'Noha Khan', 'Both'])
+              key: (cache.profilesByCategory[key] ?? [])
+                  .map((p) => ArtistItem.fromJson(p))
+                  .toList(),
+          };
+          _recommendedMarsiya = cache.marsiyaRecommendationsRaw;
+          _isRefreshing       = false;
         });
-      } else {
-        debugPrint('Failed to load prayer times: ${response.statusCode}');
-        setState(() => _isLoading = false);
       }
     } catch (e) {
-      debugPrint('Error fetching prayer times: $e');
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isRefreshing = false);
     }
+    return;
   }
 
   Future<void> _fetchPosters() async {
@@ -265,6 +277,7 @@ class _HomeScreenState extends State<HomeScreen>
           setState(() {
             _posters.clear();
             _posters.addAll(loadedPosters);
+            _posters.addAll(_dummyVideoBanners());
           });
           await _precachePosterImages();
         }
@@ -277,11 +290,28 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _precachePosterImages() async {
-    for (final poster in _posters) {
-      if (poster.imageUrl.isNotEmpty) {
-        await precacheImage(NetworkImage(poster.imageUrl), context);
-      }
-    }
+    // Images are loaded lazily by CachedNetworkImage — no blocking precache
+  }
+
+  /// Dummy video banners shown in the Featured Content carousel.
+  /// Replace videoUrl values with real API data once the API key is available.
+  List<PosterItem> _dummyVideoBanners() {
+    return [
+      PosterItem(
+        title: 'Kashmiri Marsiya Podcast — Ep. 1',
+        imageUrl: '',
+        isVideo: true,
+        videoUrl:
+            'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+      ),
+      PosterItem(
+        title: 'The Tradition of Marsiya — Ep. 2',
+        imageUrl: '',
+        isVideo: true,
+        videoUrl:
+            'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+      ),
+    ];
   }
 
   // Fetch Marsiya Recommendations using ViewTrackingService
@@ -308,60 +338,18 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  // Popup Message Methods
-  void _setupPopupMessageWithRetry() {
-    _fetchPopupMessage();
-
-    // Fallback - if we don't get a response or if there's an issue, try again after 3 seconds
-    Future.delayed(const Duration(seconds: 3), () {
-      debugPrint('Checking if popup was shown...');
-      // Try to show a default popup message if API call failed
-      // This is just a safety measure to ensure something shows up
-      _showTestPopupIfNeeded();
-    });
-  }
-
+  // ── Popup helpers (server popup only — no fallback) ──────────────────────
   bool _popupShown = false;
   static const String _popupMessageKey = 'last_seen_popup_message';
 
-  // Check if this specific popup message has been shown before
   Future<bool> _hasPopupBeenShown(String message) async {
     final prefs = await SharedPreferences.getInstance();
-    final lastMessage = prefs.getString(_popupMessageKey);
-    return lastMessage == message;
+    return prefs.getString(_popupMessageKey) == message;
   }
 
-  // Mark this specific popup message as shown
   Future<void> _markPopupAsShown(String message) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_popupMessageKey, message);
-    debugPrint('Popup marked as shown in persistent storage');
-  }
-
-  // Reset popup status (for testing purposes)
-  // To test the popup again during development, call this method
-  // For example: await _resetPopupStatus(); before _preloadData()
-  Future<void> _resetPopupStatus() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_popupMessageKey);
-    debugPrint('Popup status reset - will show again next time');
-  }
-
-  Future<void> _showTestPopupIfNeeded() async {
-    const defaultMessage = 'Welcome to Kashmiri Marsiya! Check out our latest content and features. Stay updated with our app for more information.';
-    
-    // Check if this specific popup message has been shown before
-    final hasBeenShown = await _hasPopupBeenShown(defaultMessage);
-
-    if (!hasBeenShown && !_popupShown && mounted) {
-      debugPrint('Showing fallback test popup message for the first time');
-      _showBeautifulPopup(context, defaultMessage);
-      _popupShown = true;
-      // Mark as shown permanently
-      await _markPopupAsShown(defaultMessage);
-    } else {
-      debugPrint('Popup already shown before, skipping');
-    }
   }
 
   Future<void> _fetchPopupMessage() async {
@@ -486,33 +474,25 @@ class _HomeScreenState extends State<HomeScreen>
       body:
           _isRefreshing
               ? Container(
-                color: Colors.white, // Fully opaque
+                color: primaryColor,
                 child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
-                          blurRadius: 12,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      '–– Refreshing… ––',
-                      style: GoogleFonts.poppins(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
-                        letterSpacing: 1.2,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white70),
+                        strokeWidth: 2.5,
                       ),
-                    ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Refreshing…',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               )
@@ -777,9 +757,10 @@ class _HomeScreenState extends State<HomeScreen>
                           title: 'Create Profile',
                           onTap: () {
                             Navigator.pop(context);
-                            Navigator.push(context, MaterialPageRoute(
-                              builder: (_) => const PhoneInputScreen(),
-                            ));
+                            final mainNav = context.findAncestorStateOfType<MainNavigationScreenState>();
+                            if (mainNav != null) {
+                              mainNav.changeTab(3);
+                            }
                           },
                         );
                       }
@@ -792,7 +773,7 @@ class _HomeScreenState extends State<HomeScreen>
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Text(
-                '© 2025 ADTS Technologies',
+                '© 2026 ADTS Technologies',
                 style: GoogleFonts.poppins(
                   fontSize: 10,
                   color: Colors.grey.shade400,
@@ -846,17 +827,21 @@ class _HomeScreenState extends State<HomeScreen>
 
   // (Nav bar handled by MainNavigationScreen — removed duplicate here)
 
-  // This is the exact implementation from the reference code
+  // ─── Spotify-style header ────────────────────────────────────────────────
   Widget _buildCustomHeader() {
+    const String greeting = 'اَلسَّلَامُ عَلَيْكُمْ';
+
     return Container(
-      height: 210,
       width: double.infinity,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            Color(0xFF0B3D2E), // Dark green
-            Color(0xFF0A5C3C), // Medium dark green
+            Color(0xFF021A0E), // Near-black deep forest green — very top
+            Color(0xFF06291A), // Rich dark emerald
+            Color(0xFF0B3D2E), // Signature dark green
+            Color(0xFF0F5235), // Lighter emerald — bottom
           ],
+          stops: [0.0, 0.3, 0.65, 1.0],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
@@ -864,150 +849,484 @@ class _HomeScreenState extends State<HomeScreen>
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // 1) Silhouette at bottom
+          // ═══ Layer 1 : mosque skyline — rises from the bottom edge ═══
           Positioned(
-            bottom: 0,
+            bottom: -35, // bleeds 35px below header so the base is hidden
             left: 0,
             right: 0,
             child: Opacity(
-              opacity: 0.3,
-              child: Image.asset(
-                'assets/images/mosque_image.jpeg',
-                fit: BoxFit.cover,
-                height: 100,
+              opacity: 0.17,
+              child: CustomPaint(
+                size: const Size(double.infinity, 130),
+                painter: _MosqueArchPainter(),
               ),
             ),
           ),
 
-          // 2) Row with menu & notifications icons
+          // ═══ Layer 2 : large soft bokeh glow — top right ═══
           Positioned(
-            top: 40,
-            left: 16,
-            right: 16,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // Menu icon - open drawer
-                Builder(
-                  builder:
-                      (ctx) => IconButton(
-                        onPressed: () {
-                          Scaffold.of(ctx).openDrawer(); // open the drawer
-                        },
-                        icon: const Icon(
-                          Icons.menu_rounded,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
+            top: -55,
+            right: -55,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFF2ECC71).withOpacity(0.22),
+                    const Color(0xFF27AE60).withOpacity(0.08),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.5, 1.0],
                 ),
-                // Notification icon
-                IconButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Notifications tapped!')),
-                    );
-                  },
-                  icon: const Icon(
-                    IconlyLight.notification,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
 
-          // 3) The date text + prayer times in the middle
+          // ═══ Layer 3 : small bokeh glow — bottom left ═══
           Positioned(
-            left: 16,
-            right: 16,
-            top: 95,
+            bottom: 30,
+            left: -30,
+            child: Container(
+              width: 130,
+              height: 130,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFF1ABC9C).withOpacity(0.15),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // ═══ Layer 4 : tiny accent star dots ═══
+          Positioned(
+            top: 60,
+            left: 30,
+            child: Opacity(
+              opacity: 0.25,
+              child: Column(
+                children: List.generate(
+                  3,
+                  (r) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      children: List.generate(
+                        4,
+                        (c) => Container(
+                          margin: const EdgeInsets.only(right: 10),
+                          width: 2.5,
+                          height: 2.5,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // ═══ Main content column ═══
+          Padding(
+            padding: EdgeInsets.only(
+              top: MediaQuery.of(context).padding.top + 6,
+              bottom: 32,
+              left: 4,
+              right: 4,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // The date
-                Text(
-                  _hijriDate.isNotEmpty ? _hijriDate : 'Loading date...',
-                  style: GoogleFonts.nunitoSans(
-                    fontSize: 16,
-                    color: Colors.white,
-                  ),
-                ),
-                 const SizedBox(height: 12),
-
-                // Row of prayer times
+                // ── Top bar: Menu | Logo + Title | Bell ──
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    _buildPrayerTimeColumn(
-                      "Fajr",
-                      _fajr.isNotEmpty ? _fajr : "--:--",
+                    Builder(
+                      builder: (ctx) => IconButton(
+                        onPressed: () => Scaffold.of(ctx).openDrawer(),
+                        icon: const Icon(
+                          Icons.menu_rounded,
+                          color: Colors.white,
+                          size: 26,
+                        ),
+                        splashRadius: 22,
+                      ),
                     ),
-                    _buildPrayerTimeColumn(
-                      "Sunrise",
-                      _sunrise.isNotEmpty ? _sunrise : "--:--",
+
+                    const Spacer(),
+
+                    // Centred logo + name
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(9),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF2ECC71).withOpacity(0.5),
+                                blurRadius: 10,
+                                spreadRadius: 1,
+                              ),
+                            ],
+                          ),
+                          padding: const EdgeInsets.all(3),
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Text(
+                          'Kashmiri Marsiya',
+                          style: GoogleFonts.poppins(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            letterSpacing: 0.4,
+                            shadows: [
+                              Shadow(
+                                color: Colors.black.withOpacity(0.3),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    _buildPrayerTimeColumn(
-                      "Dhuhr",
-                      _dhuhr.isNotEmpty ? _dhuhr : "--:--",
-                    ),
-                    _buildPrayerTimeColumn(
-                      "Maghrib",
-                      _maghrib.isNotEmpty ? _maghrib : "--:--",
-                    ),
-                    _buildPrayerTimeColumn(
-                      "MidNight",
-                      _midnight.isNotEmpty ? _midnight : "--:--",
+
+                    const Spacer(),
+
+                    // Bell (no badge)
+                    IconButton(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'No new notifications',
+                              style: GoogleFonts.poppins(color: Colors.white),
+                            ),
+                            backgroundColor: const Color(0xFF0B3D2E),
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(
+                        IconlyLight.notification,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      splashRadius: 22,
                     ),
                   ],
                 ),
+
+                const SizedBox(height: 12),
+
+                // ── Greeting + big gradient title ──
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Greeting line
+                      Text(
+                        greeting,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w400,
+                          color: const Color(0xFF6EE7B7).withOpacity(0.85),
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+
+                      // Main heading with gradient
+                      ShaderMask(
+                        shaderCallback: (bounds) => const LinearGradient(
+                          colors: [
+                            Color(0xFFA7F3D0), // light mint
+                            Colors.white,
+                            Color(0xFFD1FAE5), // very light green-white
+                          ],
+                          stops: [0.0, 0.55, 1.0],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ).createShader(bounds),
+                        child: Text(
+                          'Elegies & Recitations',
+                          style: GoogleFonts.poppins(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: 0.15,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      // Gold accent separator
+                      Container(
+                        height: 2,
+                        width: 48,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFFD4AF37), // gold
+                              Color(0xFFF9E784), // light gold
+                              Color(0xFFD4AF37),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // ── Category pill chips (tappable, navigate on press) ──
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    child: Row(
+                      children: [
+                        _buildHeaderChip(
+                          label: 'All',
+                          index: 0,
+                          icon: Icons.apps_rounded,
+                          onTap: () => setState(() => _selectedChipIndex = 0),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildHeaderChip(
+                          label: 'Marsiya',
+                          index: 1,
+                          icon: Icons.menu_book_rounded,
+                          onTap: () async {
+                            setState(() => _selectedChipIndex = 1);
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const MarsiyaScreen(),
+                              ),
+                            );
+                            if (mounted) setState(() => _selectedChipIndex = 0);
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        _buildHeaderChip(
+                          label: 'Noha',
+                          index: 2,
+                          icon: Icons.music_note_rounded,
+                          onTap: () async {
+                            setState(() => _selectedChipIndex = 2);
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const NohaScreen(),
+                              ),
+                            );
+                            if (mounted) setState(() => _selectedChipIndex = 0);
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        _buildHeaderChip(
+                          label: 'Zakirs',
+                          index: 3,
+                          icon: Icons.person_rounded,
+                          onTap: () async {
+                            setState(() => _selectedChipIndex = 3);
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AllZakirsScreen(),
+                              ),
+                            );
+                            if (mounted) setState(() => _selectedChipIndex = 0);
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        _buildHeaderChip(
+                          label: 'Noha Khans',
+                          index: 4,
+                          icon: Icons.mic_rounded,
+                          onTap: () async {
+                            setState(() => _selectedChipIndex = 4);
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AllNohaKhansScreen(),
+                              ),
+                            );
+                            if (mounted) setState(() => _selectedChipIndex = 0);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 18),
               ],
             ),
           ),
 
-          // 4) Search bar overlapping at the bottom with animated text
+          // ── Search bar floating at the bottom ──
           Positioned(
-            bottom: -25,
+            bottom: -26,
             left: 16,
             right: 16,
             child: GestureDetector(
-              onTap: () {
-                // Navigate to the SearchScreen directly
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SearchScreen()),
-                );
-              },
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SearchScreen()),
+              ),
               child: Container(
                 height: 50,
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      spreadRadius: 2,
+                      color: Colors.black.withOpacity(0.20),
+                      spreadRadius: 0,
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                    BoxShadow(
+                      color: const Color(0xFF0B3D2E).withOpacity(0.12),
+                      spreadRadius: 0,
                       blurRadius: 8,
-                      offset: const Offset(0, 3),
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Row(
                   children: [
-                    Icon(
-                      IconlyLight.search,
-                      color: Colors.grey.shade500,
-                      size: 22,
-                    ),
+                    Icon(IconlyLight.search,
+                        color: Colors.grey.shade500, size: 20),
                     const SizedBox(width: 10),
                     Expanded(child: _buildAnimatedSearchText()),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFF0B3D2E),
+                            Color(0xFF0F5235),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(9),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF0B3D2E).withOpacity(0.35),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        'Search',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Polished pill chip — tappable, glows when active
+  Widget _buildHeaderChip({
+    required String label,
+    required int index,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    final isActive = _selectedChipIndex == index;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: isActive
+              ? const Color(0xFF1DB954)
+              : Colors.white.withOpacity(0.10),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: isActive
+                ? const Color(0xFF1DB954)
+                : Colors.white.withOpacity(0.25),
+            width: isActive ? 0 : 1,
+          ),
+          boxShadow: isActive
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF1DB954).withOpacity(0.50),
+                    blurRadius: 14,
+                    spreadRadius: 0,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : [],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color: isActive
+                  ? Colors.white
+                  : Colors.white.withOpacity(0.70),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w400,
+                color: isActive
+                    ? Colors.white
+                    : Colors.white.withOpacity(0.75),
+                letterSpacing: 0.2,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1023,10 +1342,10 @@ class _HomeScreenState extends State<HomeScreen>
           shaderCallback: (rect) {
             return LinearGradient(
               colors: const [
-                Color(0xFF0B3D2E), // Dark green
-                Color(0xFF1A7A4A), // Light green
-                Color(0xFF0A5C3C), // Medium green
-                Color(0xFF0B3D2E), // Dark green again
+                Color(0xFF0B3D2E),
+                Color(0xFF1A7A4A),
+                Color(0xFF0A5C3C),
+                Color(0xFF0B3D2E),
               ],
               stops: [0.0, 0.3, 0.6, 1.0],
               begin: Alignment(-1.0 + 2 * value, 0),
@@ -1034,45 +1353,18 @@ class _HomeScreenState extends State<HomeScreen>
             ).createShader(rect);
           },
           child: Text(
-            "Search marsiya, noha, artists…",
+            'Search marsiya, noha, artists…',
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w400,
-              color: Colors.white, // Color doesn't matter due to shader mask
+              color: Colors.white,
             ),
           ),
         );
       },
       onEnd: () {
-        // Rebuild to restart the animation when it completes
         if (mounted) setState(() {});
       },
-    );
-  }
-
-  // Helper method to build a prayer time column matching the reference code
-  Widget _buildPrayerTimeColumn(String label, String time) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: GoogleFonts.nunitoSans(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: Colors.white.withOpacity(0.85),
-            letterSpacing: 0.3,
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          time,
-          style: GoogleFonts.nunitoSans(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-      ],
     );
   }
 
@@ -1404,31 +1696,32 @@ class _HomeScreenState extends State<HomeScreen>
                             ),
                           ),
                         )
-                        : ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.only(left: 16),
-                          itemCount: _profilesByCategory['Zakir']?.length ?? 0,
-                          itemBuilder: (context, index) {
-                            final profile =
-                                _profilesByCategory['Zakir']![index];
-                            return AnimationConfiguration.staggeredList(
-                              position: index,
-                              duration: const Duration(milliseconds: 400),
-                              delay: Duration(milliseconds: 50 * index),
-                              child: SlideAnimation(
-                                horizontalOffset: 30,
-                                child: FadeInAnimation(
-                                  child: _buildEnhancedArtistCard(
-                                    profile,
-                                    primaryColor,
-                                    "Zakir",
+                        : AnimationLimiter(
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              padding: const EdgeInsets.only(left: 16),
+                              itemCount: _profilesByCategory['Zakir']?.length ?? 0,
+                              itemBuilder: (context, index) {
+                                final profile = _profilesByCategory['Zakir']![index];
+                                return AnimationConfiguration.staggeredList(
+                                  position: index,
+                                  duration: const Duration(milliseconds: 400),
+                                  delay: Duration(milliseconds: 50 * index),
+                                  child: SlideAnimation(
+                                    horizontalOffset: 30,
+                                    child: FadeInAnimation(
+                                      child: _buildEnhancedArtistCard(
+                                        profile,
+                                        primaryColor,
+                                        "Zakir",
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                                );
+                              },
+                            ),
+                          ),
               ),
             ],
           ),
@@ -1526,32 +1819,32 @@ class _HomeScreenState extends State<HomeScreen>
                             ),
                           ),
                         )
-                        : ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.only(left: 16),
-                          itemCount:
-                              _profilesByCategory['Noha Khan']?.length ?? 0,
-                          itemBuilder: (context, index) {
-                            final profile =
-                                _profilesByCategory['Noha Khan']![index];
-                            return AnimationConfiguration.staggeredList(
-                              position: index,
-                              duration: const Duration(milliseconds: 400),
-                              delay: Duration(milliseconds: 50 * index),
-                              child: SlideAnimation(
-                                horizontalOffset: 30,
-                                child: FadeInAnimation(
-                                  child: _buildEnhancedArtistCard(
-                                    profile,
-                                    accentColor,
-                                    "Noha Khan",
+                        : AnimationLimiter(
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              padding: const EdgeInsets.only(left: 16),
+                              itemCount: _profilesByCategory['Noha Khan']?.length ?? 0,
+                              itemBuilder: (context, index) {
+                                final profile = _profilesByCategory['Noha Khan']![index];
+                                return AnimationConfiguration.staggeredList(
+                                  position: index,
+                                  duration: const Duration(milliseconds: 400),
+                                  delay: Duration(milliseconds: 50 * index),
+                                  child: SlideAnimation(
+                                    horizontalOffset: 30,
+                                    child: FadeInAnimation(
+                                      child: _buildEnhancedArtistCard(
+                                        profile,
+                                        accentColor,
+                                        "Noha Khan",
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                                );
+                              },
+                            ),
+                          ),
               ),
             ],
           ),
@@ -1736,7 +2029,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         ),
         // Added container with fixed height to prevent overflow
-        SizedBox(height: 210, child: _buildBannerCarousel()),
+        SizedBox(height: 230, child: _buildBannerCarousel()),
         // Rest of content remains the same
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -1777,7 +2070,7 @@ class _HomeScreenState extends State<HomeScreen>
       mainAxisSize: MainAxisSize.min, // Use min size to prevent expansion
       children: [
         SizedBox(
-          height: 180,
+          height: 190,
           child: PageView.builder(
             controller: _pageController,
             itemCount: _posters.isNotEmpty ? _posters.length : 1,
@@ -1804,37 +2097,53 @@ class _HomeScreenState extends State<HomeScreen>
                 );
               }
 
-              return AnimationConfiguration.staggeredList(
-                position: index,
-                duration: const Duration(milliseconds: 500),
-                child: SlideAnimation(
-                  horizontalOffset: 40.0,
-                  child: FadeInAnimation(
-                    child: _buildPosterCard(_posters[index]),
-                  ),
-                ),
+              // Apply scale effect for the side cards
+              return AnimatedBuilder(
+                animation: _pageController,
+                builder: (context, child) {
+                  double value = 1.0;
+                  if (_pageController.position.haveDimensions) {
+                    value = _pageController.page! - index;
+                    value = (1 - (value.abs() * 0.2)).clamp(0.0, 1.0);
+                  }
+                  return Center(
+                    child: SizedBox(
+                      height: Curves.easeOut.transform(value) * 190,
+                      width: Curves.easeOut.transform(value) * 350,
+                      child: child,
+                    ),
+                  );
+                },
+                child: _buildPosterCard(_posters[index]),
               );
             },
           ),
         ),
-        if (_posters.length >
-            1) // Only show indicators if there are multiple posters
+        if (_posters.length > 1) // Only show indicators if there are multiple posters
           Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            padding: const EdgeInsets.only(top: 12, bottom: 4),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize:
-                  MainAxisSize.min, // Use min size to prevent expansion
+              mainAxisSize: MainAxisSize.min, // Use min size to prevent expansion
               children: List.generate(_posters.length, (index) {
                 final isActive = index == _currentPage;
                 return AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
                   margin: const EdgeInsets.symmetric(horizontal: 4),
-                  width: isActive ? 20 : 6, // Slightly smaller dots
-                  height: 6, // Fixed smaller height
+                  width: isActive ? 24 : 8,
+                  height: 6,
                   decoration: BoxDecoration(
                     color: isActive ? primaryColor : Colors.grey.shade300,
                     borderRadius: BorderRadius.circular(12),
+                    boxShadow: isActive
+                        ? [
+                            BoxShadow(
+                              color: primaryColor.withOpacity(0.4),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            )
+                          ]
+                        : null,
                   ),
                 );
               }),
@@ -1845,66 +2154,49 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildPosterCard(PosterItem poster) {
+    if (poster.isVideo) {
+      return VideoBannerCard(poster: poster);
+    }
     return GestureDetector(
       onTap: () {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('${poster.title} tapped!')));
+        // Optionally open the image or a link
       },
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 10),
+        margin: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.2),
-              blurRadius: 15,
+              color: Colors.black.withOpacity(0.15),
+              blurRadius: 20,
               spreadRadius: 2,
-              offset: const Offset(0, 6),
+              offset: const Offset(0, 10),
             ),
           ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
           child: Stack(
+            fit: StackFit.expand,
             children: [
               Hero(
                 tag: 'poster_${poster.title}',
                 child: UniversalImage(
                   imageUrl: poster.imageUrl,
-                  width: double.infinity,
-                  height: 180,
-                  fit: BoxFit.fill,
+                  fit: BoxFit.cover,
                   placeholder: Container(
-                    width: double.infinity,
-                    height: 180,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [const Color(0xFF0B3D2E).withOpacity(0.15), const Color(0xFF1A7A4A).withOpacity(0.1)],
-                      ),
-                      borderRadius: BorderRadius.circular(24),
+                      color: Colors.grey.shade100,
                     ),
-                    child: const Center(
+                    child: Center(
                       child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          Color(0xFF0B3D2E),
-                        ),
+                        valueColor: AlwaysStoppedAnimation<Color>(primaryColor.withOpacity(0.5)),
+                        strokeWidth: 2,
                       ),
                     ),
                   ),
                   errorWidget: Container(
-                    width: double.infinity,
-                    height: 180,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [const Color(0xFF0B3D2E).withOpacity(0.08), const Color(0xFF1A7A4A).withOpacity(0.05)],
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
+                    color: Colors.grey.shade100,
                     child: Center(
                       child: Icon(
                         Icons.image_not_supported,
@@ -1915,7 +2207,48 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
               ),
-              // Add shine effect
+              // Inner premium gradient shadow from bottom
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withOpacity(0.0),
+                        Colors.black.withOpacity(0.7),
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0.0, 0.5, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+              // Title text at the bottom
+              if (poster.title.isNotEmpty)
+                Positioned(
+                  bottom: 16,
+                  left: 16,
+                  right: 16,
+                  child: Text(
+                    poster.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black.withOpacity(0.5),
+                          offset: const Offset(0, 2),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              // Glassmorphism subtle reflect layer
               Positioned.fill(
                 child: Container(
                   decoration: BoxDecoration(
@@ -1923,10 +2256,10 @@ class _HomeScreenState extends State<HomeScreen>
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        Colors.white.withOpacity(0.3),
-                        Colors.white.withOpacity(0.0),
-                        Colors.white.withOpacity(0.0),
                         Colors.white.withOpacity(0.2),
+                        Colors.white.withOpacity(0.0),
+                        Colors.white.withOpacity(0.0),
+                        Colors.white.withOpacity(0.1),
                       ],
                       stops: const [0.0, 0.3, 0.8, 1.0],
                     ),
@@ -2050,26 +2383,28 @@ class _HomeScreenState extends State<HomeScreen>
                     ? _buildRecommendationLoadingState()
                     : _recommendedMarsiya.isEmpty
                     ? _buildEmptyRecommendationsState()
-                    : ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      itemCount: _recommendedMarsiya.length,
-                      itemBuilder: (context, index) {
-                        final marsiya = _recommendedMarsiya[index];
-                        return AnimationConfiguration.staggeredList(
-                          position: index,
-                          duration: const Duration(milliseconds: 600),
-                          delay: Duration(milliseconds: 100 * index),
-                          child: SlideAnimation(
-                            horizontalOffset: 50,
-                            child: FadeInAnimation(
-                              child: _buildMarsiyaCard(marsiya, index),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                    : AnimationLimiter(
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          itemCount: _recommendedMarsiya.length,
+                          itemBuilder: (context, index) {
+                            final marsiya = _recommendedMarsiya[index];
+                            return AnimationConfiguration.staggeredList(
+                              position: index,
+                              duration: const Duration(milliseconds: 600),
+                              delay: Duration(milliseconds: 100 * index),
+                              child: SlideAnimation(
+                                horizontalOffset: 50,
+                                child: FadeInAnimation(
+                                  child: _buildMarsiyaCard(marsiya, index),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
           ),
         ],
       ),
@@ -2597,7 +2932,7 @@ class _HomeScreenState extends State<HomeScreen>
               MaterialPageRoute(builder: (context) => const ZakirScreen()),
             );
             break;
-          case 'Noha Khan':
+          case 'Noha Khans': // Changed from 'Noha KhansR' to 'Noha Khans'
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const NohaKhanScreen()),
@@ -2628,9 +2963,19 @@ class _HomeScreenState extends State<HomeScreen>
             );
             break;
           case 'Community':
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const CommunityScreen()),
+            showDialog(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                title: Text('Community', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: const Color(0xFF0B3D2E))),
+                content: Text('Coming Soon! The Community feature is currently under development.', style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey.shade700)),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: Text('OK', style: GoogleFonts.poppins(color: const Color(0xFF0B3D2E), fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
             );
             break;
           case 'History':
@@ -2703,16 +3048,27 @@ class _HomeScreenState extends State<HomeScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.15),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.white.withOpacity(0.35),
+                            Colors.white.withOpacity(0.1),
+                          ],
+                        ),
                         shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.4),
+                          width: 1,
+                        ),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.1),
-                            blurRadius: 6,
+                            blurRadius: 8,
                             spreadRadius: 0,
-                            offset: const Offset(0, 2),
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
@@ -2763,13 +3119,13 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _getIconlyIcon(String label, Color color) {
     switch (label) {
       case 'About Us':
-        return Icon(IconlyBold.info_circle, color: color, size: 24);
+        return FaIcon(FontAwesomeIcons.buildingUser, color: color, size: 22);
       case 'Education':
-        return Icon(IconlyBold.document, color: color, size: 24);
-      case 'Contact Us':
-        return Icon(IconlyBold.chat, color: color, size: 24);
+        return FaIcon(FontAwesomeIcons.userGraduate, color: color, size: 20);
+      case 'Community':
+        return FaIcon(FontAwesomeIcons.peopleGroup, color: color, size: 20);
       default:
-        return Icon(IconlyBold.star, color: color, size: 24);
+        return FaIcon(FontAwesomeIcons.star, color: color, size: 20);
     }
   }
 
@@ -2804,7 +3160,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           const SizedBox(height: 4),
           Text(
-            '© 2025 All Rights Reserved',
+            '© 2026 All Rights Reserved',
             style: GoogleFonts.poppins(
               fontSize: 10,
               color: Colors.grey.shade400,
@@ -3106,6 +3462,176 @@ class LightHeaderPatternPainter extends CustomPainter {
       Offset(size.width * 0.65, size.height * 0.7),
       25,
       Paint()..color = const Color(0xFF00875A).withOpacity(0.04),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+// ─── Mosque / Islamic arch silhouette painter ─────────────────────────────
+/// Draws a varied Islamic skyline that rises from the bottom of the canvas.
+/// Every shape is rooted at [size.height] so its base is hidden below the
+/// clipping boundary — only the tops "splash" up into view.
+class _MosqueArchPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // All shapes start at the very bottom of the canvas (base hidden below)
+    final ground = h; // shapes root at the bottom edge
+
+    final paintWhite = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+
+    // ── helper: tall pointed minaret rising from ground ──
+    // cx = centre x, mw = total width, height above ground
+    Path minaret(double cx, double mw, double rise) {
+      final l = cx - mw / 2;
+      final r = cx + mw / 2;
+      final tip = ground - rise;
+      final shoulder = ground - rise * 0.82;
+      final p = Path();
+      p.moveTo(l, ground);           // bottom-left (below canvas — hidden)
+      p.lineTo(l, shoulder);
+      p.lineTo(cx, tip);             // sharp point at the top
+      p.lineTo(r, shoulder);
+      p.lineTo(r, ground);
+      p.close();
+      return p;
+    }
+
+    // ── helper: onion dome — bulging top, straight stem ──
+    Path onionDome(double cx, double stemW, double totalH) {
+      final stemL = cx - stemW / 2;
+      final stemR = cx + stemW / 2;
+      final domeBase = ground - totalH * 0.28;  // where dome meets stem
+      final domePeak = ground - totalH;          // very top of dome
+      final bulgeCx = cx;
+      final bulgeW = stemW * 2.6;               // dome wider than stem
+      final p = Path();
+      // stem
+      p.moveTo(stemL, ground);
+      p.lineTo(stemL, domeBase);
+      // left side of dome
+      p.cubicTo(
+        stemL, domeBase - totalH * 0.1,
+        cx - bulgeW / 2, domeBase - totalH * 0.3,
+        cx - bulgeW / 2, domePeak + totalH * 0.35,
+      );
+      // top curve
+      p.cubicTo(
+        cx - bulgeW / 2, domePeak + totalH * 0.05,
+        bulgeCx, domePeak,
+        bulgeCx, domePeak,
+      );
+      p.cubicTo(
+        bulgeCx, domePeak,
+        cx + bulgeW / 2, domePeak + totalH * 0.05,
+        cx + bulgeW / 2, domePeak + totalH * 0.35,
+      );
+      // right side of dome
+      p.cubicTo(
+        cx + bulgeW / 2, domeBase - totalH * 0.3,
+        stemR, domeBase - totalH * 0.1,
+        stemR, domeBase,
+      );
+      // right stem
+      p.lineTo(stemR, ground);
+      p.close();
+      return p;
+    }
+
+    // ── helper: wide pointed arch (gate-like, no visible base) ──
+    Path pointedArch(double cx, double aw, double rise) {
+      final l = cx - aw / 2;
+      final r = cx + aw / 2;
+      final tipY = ground - rise;         // pointed tip
+      final shoulderY = ground - rise * 0.52;
+      final p = Path();
+      p.moveTo(l, ground);
+      p.lineTo(l, shoulderY);
+      // left bezier to tip
+      p.quadraticBezierTo(l, tipY, cx, tipY);
+      // right bezier from tip
+      p.quadraticBezierTo(r, tipY, r, shoulderY);
+      p.lineTo(r, ground);
+      p.close();
+      return p;
+    }
+
+    // ── helper: flat dome (like a drum + hemisphere) ──
+    Path flatDome(double cx, double dw, double rise) {
+      final drumH = rise * 0.25;
+      final domeH = rise * 0.75;
+      final l = cx - dw / 2;
+      final r = cx + dw / 2;
+      final drumTop = ground - drumH;
+      final domeTop = ground - rise;
+      final p = Path();
+      // drum (rectangle)
+      p.moveTo(l, ground);
+      p.lineTo(l, drumTop);
+      // semi-circle on top
+      p.cubicTo(l, domeTop, r, domeTop, r, drumTop);
+      p.lineTo(r, ground);
+      p.close();
+      return p;
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // LAYOUT — irregular skyline, varied heights left → right
+    // Each element deliberately different in kind and height
+    // ──────────────────────────────────────────────────────────────
+
+    // Far-left thin minaret (tallest, echoes out of frame)
+    canvas.drawPath(minaret(w * 0.04, w * 0.028, h * 1.05), paintWhite);
+
+    // Smaller pointed arch beside it
+    canvas.drawPath(pointedArch(w * 0.13, w * 0.10, h * 0.52), paintWhite);
+
+    // Short flat dome (squat and wide)
+    canvas.drawPath(flatDome(w * 0.24, w * 0.13, h * 0.38), paintWhite);
+
+    // Medium onion dome (central-left)
+    canvas.drawPath(onionDome(w * 0.37, w * 0.048, h * 0.70), paintWhite);
+
+    // CENTRAL — tall wide pointed arch (dominant centrepiece)
+    canvas.drawPath(pointedArch(w * 0.50, w * 0.18, h * 0.88), paintWhite);
+
+    // Right-of-centre medium flat dome
+    canvas.drawPath(flatDome(w * 0.62, w * 0.11, h * 0.50), paintWhite);
+
+    // Slightly taller onion dome to the right
+    canvas.drawPath(onionDome(w * 0.74, w * 0.042, h * 0.62), paintWhite);
+
+    // Small pointed arch
+    canvas.drawPath(pointedArch(w * 0.84, w * 0.09, h * 0.44), paintWhite);
+
+    // Far-right thin minaret (a bit shorter than the left one)
+    canvas.drawPath(minaret(w * 0.96, w * 0.026, h * 0.90), paintWhite);
+
+    // ── CRESCENTS on top of each major dome/arch ──
+    // Central arch crescent
+    _crescent(canvas, w * 0.50, ground - h * 0.88, h * 0.06, paintWhite);
+    // Left onion dome crescent
+    _crescent(canvas, w * 0.37, ground - h * 0.70, h * 0.042, paintWhite);
+    // Right onion dome crescent
+    _crescent(canvas, w * 0.74, ground - h * 0.62, h * 0.040, paintWhite);
+  }
+
+  /// Draws a crescent at position (cx, tipY) with given radius.
+  void _crescent(Canvas canvas, double cx, double tipY, double r, Paint paint) {
+    // Outer circle
+    canvas.drawCircle(Offset(cx, tipY - r), r, paint);
+    // Inner circle offset → creates crescent shape
+    canvas.drawCircle(
+      Offset(cx + r * 0.42, tipY - r),
+      r * 0.78,
+      Paint()
+        ..color = const Color(0xFF0B3D2E) // matches header background
+        ..style = PaintingStyle.fill,
     );
   }
 

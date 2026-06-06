@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
-import 'package:flutter_pdfview/flutter_pdfview.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:path_provider/path_provider.dart';
@@ -816,183 +816,126 @@ class PdfViewerScreen extends StatefulWidget {
 }
 
 class _PdfViewerScreenState extends State<PdfViewerScreen> {
-  late PDFViewController _pdfViewController;
-  int _currentPage = 0;
-  int _totalPages = 0;
-  bool _isInitialized = false;
-  bool _isLoading = true;
-  String? _localPath;
+  bool _launched = false;
 
   @override
   void initState() {
     super.initState();
-    _loadPdf();
-
-    // Show in-app notification when PDF is opened
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _showInAppNotification();
-    });
+    _openPdf();
   }
 
-  Future<void> _loadPdf() async {
+  Future<void> _openPdf() async {
+    final uri = Uri.parse(widget.pdfUrl);
     try {
-      final response = await http.get(Uri.parse(widget.pdfUrl));
-      final bytes = response.bodyBytes;
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/document.pdf');
-      await file.writeAsBytes(bytes);
-      setState(() {
-        _localPath = file.path;
-        _isLoading = false;
-      });
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (mounted) setState(() => _launched = true);
     } catch (e) {
-      print('Error loading PDF: $e');
-      setState(() {
-        _isLoading = false;
-      });
+      debugPrint('Error opening PDF: $e');
     }
-  }
-
-  void _showInAppNotification() {
-    Fluttertoast.showToast(
-      msg: "This PDF is available exclusively in this app",
-      toastLength: Toast.LENGTH_LONG,
-      gravity: ToastGravity.TOP,
-      backgroundColor: IntikhaabScreen.accentTeal,
-      textColor: Colors.white,
-      fontSize: 16.0,
-    );
   }
 
   void _sharePdf() {
     Share.share(
-      'Check out this amazing Marsiya: ${widget.title}. Available exclusively in our app!',
-      subject: 'Sharing Marsiya PDF: ${widget.title}',
+      'Check out this Intikhaab: ${widget.title}. Available in the Kashmiri Marsiya app!',
+      subject: 'Sharing PDF: ${widget.title}',
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    const Color accent = Color(0xFF008F41);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.title,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-          overflow: TextOverflow.ellipsis,
-        ),
-        backgroundColor: IntikhaabScreen.accentTeal,
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.share),
-            onPressed: _sharePdf,
-            tooltip: 'Share',
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          if (_isLoading)
-            const Center(child: CircularProgressIndicator())
-          else if (_localPath != null)
-            PDFView(
-              filePath: _localPath!,
-              enableSwipe: true,
-              swipeHorizontal: false,
-              autoSpacing: true,
-              pageFling: true,
-              onRender: (pages) {
-                setState(() {
-                  _totalPages = pages!;
-                  _isInitialized = true;
-                });
-              },
-              onViewCreated: (PDFViewController controller) {
-                _pdfViewController = controller;
-              },
-              onPageChanged: (int? page, int? total) {
-                if (page != null) {
-                  setState(() {
-                    _currentPage = page + 1;
-                  });
-                }
-              },
-            )
-          else
-            const Center(child: Text('Failed to load PDF')),
-          if (_isInitialized)
-            Positioned(
-              bottom: 20,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.6),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'Page $_currentPage of $_totalPages',
-                    style: const TextStyle(
+      backgroundColor: const Color(0xFFF5F5F7),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36, height: 36,
+                    decoration: BoxDecoration(
                       color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 6, offset: const Offset(0, 2))],
                     ),
+                    child: IconButton(
+                      icon: const Icon(IconlyLight.arrow_left_2, color: accent, size: 18),
+                      padding: EdgeInsets.zero,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      style: GoogleFonts.poppins(color: accent, fontWeight: FontWeight.w600, fontSize: 14),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 32, height: 32,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 4, offset: const Offset(0, 2))],
+                    ),
+                    child: IconButton(
+                      icon: Icon(IconlyBold.send, color: accent, size: 16),
+                      padding: EdgeInsets.zero,
+                      onPressed: _sharePdf,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 100, height: 100,
+                        decoration: BoxDecoration(color: accent.withOpacity(0.08), shape: BoxShape.circle),
+                        child: const Icon(Icons.picture_as_pdf_rounded, size: 52, color: accent),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        _launched ? 'PDF opened in your browser' : 'Opening PDF...',
+                        style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.grey.shade700),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'The PDF will open in your browser or PDF viewer app',
+                        style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey.shade500),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 32),
+                      ElevatedButton.icon(
+                        onPressed: _openPdf,
+                        icon: const Icon(Icons.open_in_browser_rounded, size: 18),
+                        label: Text('Open PDF Again', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          elevation: 0,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-        ],
+          ],
+        ),
       ),
-      floatingActionButton:
-          _isInitialized
-              ? Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FloatingActionButton.small(
-                    onPressed: () {
-                      if (_currentPage > 1) {
-                        _pdfViewController.setPage(_currentPage - 2);
-                      }
-                    },
-                    backgroundColor: IntikhaabScreen.accentTeal,
-                    foregroundColor: Colors.white,
-                    heroTag: 'prevPage',
-                    child: const Icon(Icons.arrow_upward),
-                  ),
-                  const SizedBox(height: 8),
-                  FloatingActionButton.small(
-                    onPressed: () {
-                      if (_currentPage < _totalPages) {
-                        _pdfViewController.setPage(_currentPage);
-                      }
-                    },
-                    backgroundColor: IntikhaabScreen.accentTeal,
-                    foregroundColor: Colors.white,
-                    heroTag: 'nextPage',
-                    child: const Icon(Icons.arrow_downward),
-                  ),
-                  const SizedBox(height: 8),
-                  FloatingActionButton(
-                    onPressed: () {
-                      // Zoom not directly supported in flutter_pdfview
-                      // We can implement custom zoom in future
-                    },
-                    backgroundColor: IntikhaabScreen.accentTeal,
-                    foregroundColor: Colors.white,
-                    heroTag: 'zoom',
-                    child: const Icon(Icons.zoom_in),
-                  ),
-                ],
-              )
-              : null,
     );
   }
 }

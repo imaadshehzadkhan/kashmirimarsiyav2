@@ -23,3 +23,8 @@ web/
 *.DS_Store
 *.flutter-plugins
 *.flutter-plugins-dependencies
+
+# Signing secrets
+android/key.properties
+*.jks
+*.keystore

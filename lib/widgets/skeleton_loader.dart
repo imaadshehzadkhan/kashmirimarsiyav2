@@ -1,319 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
+/// Skeleton loading screen shown while the home screen fetches its data.
+/// Background is dark green so there is no white flash between the splash
+/// screen and the real content.
 class SkeletonLoader extends StatelessWidget {
   const SkeletonLoader({super.key});
 
+  // ── colour tokens matching home_screen.dart ──────────────────────────────
+  static const _green1 = Color(0xFF021A0E);
+  static const _green2 = Color(0xFF0B3D2E);
+  static const _green3 = Color(0xFF0F5235);
+  static const _shimBase = Color(0xFF0D4A30);
+  static const _shimHigh = Color(0xFF1A7A50);
+  static const _lightBg  = Color(0xFFF8F9FA);
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildHeaderSkeleton(context),
-          // Prayer times skeleton now part of the scrollable content
-          _buildPrayerTimesSkeleton(context),
-          const SizedBox(height: 10),
-          _buildQuickAccessSkeleton(),
-          _buildTopZakirsSkeleton(),
-          const SizedBox(height: 20),
-          _buildFeaturedContentSkeleton(),
-          const SizedBox(height: 20),
-          _buildExploreSkeleton(),
-          const SizedBox(height: 50),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeaderSkeleton(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
-
     return Container(
-      height: screenHeight * 0.14,
-      decoration: BoxDecoration(
-        color: Colors.green.shade800,
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(24),
-          bottomRight: Radius.circular(24),
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 40),
-          // App bar skeleton
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildShimmerBox(30, 30, borderRadius: 15),
-                _buildShimmerBox(130, 22),
-                _buildShimmerBox(30, 30, borderRadius: 15),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          // Calendar skeleton
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.07,
-            ),
-            child: Center(
-              child: Container(
-                width: screenWidth * 0.9,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.18),
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.1),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Calendar icon placeholder
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.2),
-                        ),
-                      ),
-                      child: Shimmer.fromColors(
-                        baseColor: Colors.grey[400]!,
-                        highlightColor: Colors.grey[300]!,
-                        child: Container(
-                          width: 18,
-                          height: 18,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    // Date text placeholder
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Shimmer.fromColors(
-                              baseColor: Colors.grey[400]!,
-                              highlightColor: Colors.grey[300]!,
-                              child: Container(
-                                width: 140,
-                                height: 10,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Shimmer.fromColors(
-                              baseColor: Colors.grey[400]!,
-                              highlightColor: Colors.grey[300]!,
-                              child: Container(
-                                width: 110,
-                                height: 8,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPrayerTimesSkeleton(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    return Center(
-      child: Container(
-        width: screenWidth * 0.94,
-        margin: const EdgeInsets.only(top: 5),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 8,
-              spreadRadius: 0,
-              offset: const Offset(0, 3),
-            ),
-          ],
-          border: Border.all(
-            color: Colors.green.shade700.withOpacity(0.15),
-            width: 1.5,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Prayer times divider
-            Container(
-              width: double.infinity,
-              height: 5,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.green.shade700, Colors.green.shade900],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(20),
-                  topRight: Radius.circular(20),
-                ),
-              ),
-            ),
-            // Prayer times content
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 2,
-              ), // Reduced padding
-              child: SizedBox(
-                height: 48, // Fixed height to prevent overflow
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    for (int i = 0; i < 5; i++) ...[
-                      if (i > 0) _buildVerticalDividerSkeleton(),
-                      _buildPrayerTimeBlockSkeleton(),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPrayerTimeBlockSkeleton() {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Shimmer.fromColors(
-          baseColor: Colors.grey[300]!,
-          highlightColor: Colors.grey[100]!,
-          child: Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ),
-        const SizedBox(height: 2),
-        Shimmer.fromColors(
-          baseColor: Colors.grey[300]!,
-          highlightColor: Colors.grey[100]!,
-          child: Container(width: 24, height: 10, color: Colors.white),
-        ),
-        const SizedBox(height: 1),
-        Shimmer.fromColors(
-          baseColor: Colors.grey[300]!,
-          highlightColor: Colors.grey[100]!,
-          child: Container(width: 28, height: 8, color: Colors.white),
-        ),
-        const SizedBox(height: 1), // Add small padding at the bottom
-      ],
-    );
-  }
-
-  Widget _buildVerticalDividerSkeleton() {
-    return Container(width: 1, height: 24, color: Colors.grey.shade200);
-  }
-
-  Widget _buildQuickAccessSkeleton() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      height: 70,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [const Color(0xFF1E1E1E), const Color(0xFF333333)],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 10,
-            spreadRadius: 0,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(6.0),
+      // Dark green background so nothing shows white while loading
+      color: _green1,
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 4.0, bottom: 4.0),
-              child: Row(
+            _buildHeaderSkeleton(context),
+            // Light section starts right after the header
+            Container(
+              color: _lightBg,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    height: 15,
-                    width: 4,
-                    color: Colors.green.shade400,
-                    margin: const EdgeInsets.only(right: 8),
-                  ),
-                  Shimmer.fromColors(
-                    baseColor: Colors.grey[700]!,
-                    highlightColor: Colors.grey[600]!,
-                    child: Container(
-                      width: 80,
-                      height: 12,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _buildShimmerBox(
-                      double.infinity,
-                      double.infinity,
-                      borderRadius: 12,
-                      baseColor: Colors.grey[700]!,
-                      highlightColor: Colors.grey[600]!,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _buildShimmerBox(
-                      double.infinity,
-                      double.infinity,
-                      borderRadius: 12,
-                      baseColor: Colors.grey[700]!,
-                      highlightColor: Colors.grey[600]!,
-                    ),
-                  ),
+                  const SizedBox(height: 24),
+                  _buildQuickAccessSkeleton(),
+                  const SizedBox(height: 24),
+                  _buildArtistRowSkeleton(),
+                  const SizedBox(height: 24),
+                  _buildFeaturedCardSkeleton(),
+                  const SizedBox(height: 24),
+                  _buildGridSkeleton(),
+                  const SizedBox(height: 60),
                 ],
               ),
             ),
@@ -323,7 +50,123 @@ class SkeletonLoader extends StatelessWidget {
     );
   }
 
-  Widget _buildTopZakirsSkeleton() {
+  // ── Spotify-style header skeleton ─────────────────────────────────────────
+  Widget _buildHeaderSkeleton(BuildContext context) {
+    final sw = MediaQuery.of(context).size.width;
+    final statusH = MediaQuery.of(context).padding.top;
+
+    return Container(
+      // Exactly mirrors the gradient of the real header
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [_green1, Color(0xFF06291A), _green2, _green3],
+          stops: [0.0, 0.3, 0.65, 1.0],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      padding: EdgeInsets.only(
+        top: statusH + 10,
+        left: 4,
+        right: 4,
+        bottom: 44, // space for the floating search bar
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Top bar: menu | logo+name | bell ──
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                _greenShimmer(26, 26, radius: 6),
+                const Spacer(),
+                _greenShimmer(140, 18, radius: 9),
+                const Spacer(),
+                _greenShimmer(26, 26, radius: 13),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // ── Greeting + title ──
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _greenShimmer(100, 12, radius: 6),
+                const SizedBox(height: 8),
+                _greenShimmer(sw * 0.65, 22, radius: 10),
+                const SizedBox(height: 10),
+                _greenShimmer(48, 2, radius: 2), // gold accent line placeholder
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // ── Category chips ──
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                _chipSkeleton(active: true),
+                const SizedBox(width: 8),
+                _chipSkeleton(),
+                const SizedBox(width: 8),
+                _chipSkeleton(),
+                const SizedBox(width: 8),
+                _chipSkeleton(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chipSkeleton({bool active = false}) {
+    return Shimmer.fromColors(
+      baseColor: active ? const Color(0xFF1DB954).withOpacity(0.5) : _shimBase,
+      highlightColor: active ? const Color(0xFF1DB954).withOpacity(0.8) : _shimHigh,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFF1DB954) : _shimBase,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Container(width: active ? 24 : 52, height: 12, color: Colors.white),
+      ),
+    );
+  }
+
+  // ── Section skeletons (light background) ─────────────────────────────────
+
+  Widget _buildQuickAccessSkeleton() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _lightShimmer(110, 14, radius: 7),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _lightShimmer(double.infinity, 64, radius: 14)),
+              const SizedBox(width: 12),
+              Expanded(child: _lightShimmer(double.infinity, 64, radius: 14)),
+              const SizedBox(width: 12),
+              Expanded(child: _lightShimmer(double.infinity, 64, radius: 14)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildArtistRowSkeleton() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -331,43 +174,26 @@ class SkeletonLoader extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                height: 20,
-                width: 4,
-                color: Colors.green.shade700,
-                margin: const EdgeInsets.only(right: 8),
-              ),
-              Shimmer.fromColors(
-                baseColor: Colors.grey[300]!,
-                highlightColor: Colors.grey[100]!,
-                child: Container(width: 160, height: 16, color: Colors.white),
-              ),
+              _lightShimmer(140, 14, radius: 7),
               const Spacer(),
-              Shimmer.fromColors(
-                baseColor: Colors.grey[300]!,
-                highlightColor: Colors.grey[100]!,
-                child: Container(width: 50, height: 16, color: Colors.white),
-              ),
+              _lightShimmer(50, 12, radius: 6),
             ],
           ),
-          const SizedBox(height: 12), // Reduced from 16
+          const SizedBox(height: 14),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const NeverScrollableScrollPhysics(),
             child: Row(
-              children: List.generate(
-                5,
-                (index) => Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: Column(
-                    children: [
-                      _buildShimmerBox(75, 75, borderRadius: 37.5),
-                      const SizedBox(height: 6), // Reduced from 8
-                      _buildShimmerBox(70, 24, borderRadius: 12),
-                    ],
-                  ),
+              children: List.generate(5, (i) => Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Column(
+                  children: [
+                    _lightShimmer(70, 70, radius: 35),
+                    const SizedBox(height: 6),
+                    _lightShimmer(60, 11, radius: 6),
+                  ],
                 ),
-              ),
+              )),
             ),
           ),
         ],
@@ -375,116 +201,73 @@ class SkeletonLoader extends StatelessWidget {
     );
   }
 
-  Widget _buildFeaturedContentSkeleton() {
+  Widget _buildFeaturedCardSkeleton() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                height: 20,
-                width: 4,
-                color: Colors.green.shade700,
-                margin: const EdgeInsets.only(right: 8),
-              ),
-              Shimmer.fromColors(
-                baseColor: Colors.grey[300]!,
-                highlightColor: Colors.grey[100]!,
-                child: Container(width: 140, height: 16, color: Colors.white),
-              ),
-              const Spacer(),
-              Shimmer.fromColors(
-                baseColor: Colors.grey[300]!,
-                highlightColor: Colors.grey[100]!,
-                child: Container(width: 50, height: 16, color: Colors.white),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _buildShimmerBox(double.infinity, 150, borderRadius: 24),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(
-              3,
-              (index) => Container(
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: index == 0 ? 24 : 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color:
-                      index == 0 ? Colors.green.shade700 : Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
+          _lightShimmer(130, 14, radius: 7),
+          const SizedBox(height: 10),
+          _lightShimmer(double.infinity, 160, radius: 20),
         ],
       ),
     );
   }
 
-  Widget _buildExploreSkeleton() {
+  Widget _buildGridSkeleton() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                height: 20,
-                width: 4,
-                color: Colors.green.shade700,
-                margin: const EdgeInsets.only(right: 8),
-              ),
-              Shimmer.fromColors(
-                baseColor: Colors.grey[300]!,
-                highlightColor: Colors.grey[100]!,
-                child: Container(width: 70, height: 16, color: Colors.white),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8), // Further reduced
+          _lightShimmer(80, 14, radius: 7),
+          const SizedBox(height: 10),
           GridView.count(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             crossAxisCount: 3,
-            mainAxisSpacing: 8, // Further reduced
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.05, // Slightly wider relative to height
-            children: List.generate(
-              6, // Reduced to just 2 rows instead of 3
-              (index) => _buildShimmerBox(
-                double.infinity,
-                double.infinity,
-                borderRadius: 14,
-              ),
-            ),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.05,
+            children: List.generate(6, (_) => _lightShimmer(
+              double.infinity, double.infinity, radius: 14,
+            )),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildShimmerBox(
-    double width,
-    double height, {
-    double borderRadius = 0,
-    Color baseColor = const Color(0xFFE0E0E0),
-    Color highlightColor = const Color(0xFFF5F5F5),
-  }) {
+  // ── Shimmer helpers ───────────────────────────────────────────────────────
+
+  /// For the dark green header area
+  Widget _greenShimmer(double w, double h, {double radius = 4}) {
     return Shimmer.fromColors(
-      baseColor: baseColor,
-      highlightColor: highlightColor,
+      baseColor: _shimBase,
+      highlightColor: _shimHigh,
       child: Container(
-        width: width,
-        height: height,
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          color: _shimBase,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      ),
+    );
+  }
+
+  /// For the light background sections
+  Widget _lightShimmer(double w, double h, {double radius = 4}) {
+    return Shimmer.fromColors(
+      baseColor: const Color(0xFFE0E0E0),
+      highlightColor: const Color(0xFFF5F5F5),
+      child: Container(
+        width: w,
+        height: h,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(borderRadius),
+          borderRadius: BorderRadius.circular(radius),
         ),
       ),
     );

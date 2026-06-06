@@ -6,7 +6,7 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:marquee/marquee.dart';
-import 'package:flutter_pdfview/flutter_pdfview.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -1119,230 +1119,74 @@ extension DateTimeExtension on DateTime {
   T let<T>(T Function(DateTime d) block) => block(this);
 }
 
-/// Lyrics tab to display PDF content
-class LyricsTab extends StatefulWidget {
+/// Lyrics tab - opens PDF URL in browser
+class LyricsTab extends StatelessWidget {
   final String? pdfUrl;
-
   const LyricsTab({super.key, this.pdfUrl});
 
-  @override
-  State<LyricsTab> createState() => _LyricsTabState();
-}
-
-class _LyricsTabState extends State<LyricsTab> {
-  bool _isLoading = true;
-  String? _localPath;
-  String _errorMsg = '';
-  bool _hasPdf = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkPdf();
-  }
-
-  Future<void> _checkPdf() async {
-    if (widget.pdfUrl == null || widget.pdfUrl!.isEmpty) {
-      setState(() {
-        _isLoading = false;
-        _hasPdf = false;
-      });
-      return;
-    }
-
-    setState(() => _isLoading = true);
+  Future<void> _openLyrics() async {
+    if (pdfUrl == null || pdfUrl!.isEmpty) return;
+    final uri = Uri.parse(pdfUrl!);
     try {
-      final cachedDir = await getTemporaryDirectory();
-      final String fileId = widget.pdfUrl!
-          .split('/')
-          .last
-          .replaceAll(RegExp(r'[^\w]'), '_');
-      final String filePath = '${cachedDir.path}/$fileId.pdf';
-      final file = File(filePath);
-
-      if (await file.exists()) {
-        setState(() {
-          _localPath = filePath;
-          _isLoading = false;
-          _hasPdf = true;
-        });
-        return;
-      }
-
-      // File doesn't exist, download it.
-      final response = await http.get(Uri.parse(widget.pdfUrl!));
-      if (response.statusCode == 200) {
-        await file.writeAsBytes(response.bodyBytes);
-        setState(() {
-          _localPath = filePath;
-          _isLoading = false;
-          _hasPdf = true;
-        });
-      } else {
-        setState(() {
-          _errorMsg = 'Failed to download lyrics: ${response.statusCode}';
-          _isLoading = false;
-          _hasPdf = false;
-        });
-      }
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (e) {
-      setState(() {
-        _errorMsg = 'Error: $e';
-        _isLoading = false;
-        _hasPdf = false;
-      });
+      debugPrint('Error opening lyrics: $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFF0B3D2E)),
-      );
-    }
-
-    if (!_hasPdf) {
+    const Color accent = Color(0xFF0B3D2E);
+    if (pdfUrl == null || pdfUrl!.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 70,
-              height: 70,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.description_outlined,
-                size: 35,
-                color: Colors.grey.shade400,
-              ),
+              width: 70, height: 70,
+              decoration: BoxDecoration(color: Colors.grey.shade100, shape: BoxShape.circle),
+              child: Icon(Icons.description_outlined, size: 35, color: Colors.grey.shade400),
             ),
             const SizedBox(height: 16),
             Text(
               'No lyrics available for this noha',
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: Colors.grey.shade600,
-              ),
+              style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.grey.shade600),
               textAlign: TextAlign.center,
-            ),
-            if (_errorMsg.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                _errorMsg,
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  color: Colors.red.shade300,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-            const SizedBox(height: 20),
-            GestureDetector(
-              onTap: _checkPdf,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0B3D2E),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  "Try Again",
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
             ),
           ],
         ),
       );
     }
-
-    return Container(
-      margin: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            spreadRadius: 1,
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFF0B3D2E), Color(0xFF0A5C3C)],
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 80, height: 80,
+              decoration: BoxDecoration(color: accent.withOpacity(0.08), shape: BoxShape.circle),
+              child: const Icon(Icons.picture_as_pdf_rounded, size: 42, color: accent),
+            ),
+            const SizedBox(height: 20),
+            Text('Noha Lyrics PDF', style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
+            const SizedBox(height: 8),
+            Text('Tap below to open in your browser', style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey.shade500), textAlign: TextAlign.center),
+            const SizedBox(height: 28),
+            ElevatedButton.icon(
+              onPressed: _openLyrics,
+              icon: const Icon(Icons.open_in_browser_rounded, size: 18),
+              label: Text('Open Lyrics', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                elevation: 0,
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Noha Lyrics',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                ),
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () async {
-                      try {
-                        await Share.shareFiles([
-                          _localPath!,
-                        ], text: 'Check out these noha lyrics!');
-                      } catch (e) {
-                        // Ignore errors
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      child: const Icon(Icons.share, color: Colors.white, size: 18),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: PDFView(
-              filePath: _localPath!,
-              enableSwipe: true,
-              swipeHorizontal: false,
-              autoSpacing: true,
-              pageFling: true,
-              onError: (error) {
-                setState(() {
-                  _errorMsg = error.toString();
-                  _hasPdf = false;
-                });
-              },
-              onRender: (_) {
-                setState(() => _isLoading = false);
-              },
-              onViewCreated: (pdfViewController) {
-                // Controller can be stored for further manipulation if needed
-              },
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

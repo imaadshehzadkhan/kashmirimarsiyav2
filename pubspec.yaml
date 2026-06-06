@@ -2,7 +2,9 @@ name: marsiya
 description: A new Flutter project.
 
 publish_to: 'none' 
-version: 1.0.0+7
+version: 1.0.2+20
+
+
 
 environment:
   sdk: ^3.7.0
@@ -28,18 +30,18 @@ dependencies:
   share_plus: ^7.0.2
   fluttertoast: ^8.0.9
   flutter_animate: ^4.5.2
-  flutter_pdfview: ^1.4.0
   path_provider: ^2.1.5
   font_awesome_flutter: ^10.5.0
   iconly: ^1.0.1
   shared_preferences: ^2.2.2
-  record: ^4.4.4
+  record: ^6.2.0
   lottie: ^3.3.1
   upgrader: ^11.4.0
   flutter_secure_storage: ^9.0.0
   file_picker: ^8.0.0+1
   image_picker: ^1.0.7
   provider: ^6.1.5+1
+  video_player: ^2.9.2
 
 
 
@@ -83,3 +85,4 @@ flutter:
     - assets/images/mosque_image.jpeg
     - assets/images/hussain.jpg
     - assets/images/imamhussain.jpg
+    - assets/images/kashmirivoc.docx

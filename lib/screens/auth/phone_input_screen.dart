@@ -163,7 +163,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen>
     );
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final raw = _phoneCtrl.text.trim().replaceAll(RegExp(r'[^\d]'), '');
     if (raw.isEmpty || raw.length < 5) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -176,7 +176,17 @@ class _PhoneInputScreenState extends State<PhoneInputScreen>
       );
       return;
     }
-    context.read<AuthProvider>().sendOtp('${_selected.code}$raw');
+    
+    final auth = context.read<AuthProvider>();
+    await auth.sendOtp('${_selected.code}$raw');
+    
+    // Once successful, PhoneInputScreen needs to pop itself to reveal 
+    // the OtpLoginScreen that was rendered underneath by ProfileTabScreen.
+    if (mounted && auth.status == AuthStatus.phoneEntered) {
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    }
   }
 
   @override
@@ -297,12 +307,12 @@ class _PhoneInputScreenState extends State<PhoneInputScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Enter Your WhatsApp Number',
+                      'Enter Your WhatsApp-linked Number',
                       style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black87),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      "We'll send a 6-digit OTP to verify you.",
+                      "We'll send a 6-digit code to your WhatsApp.",
                       style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey.shade500),
                     ),
 
@@ -409,7 +419,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen>
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    'Continue with WhatsApp',
+                                    'Continue',
                                     style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
                                   ),
                                   const SizedBox(width: 8),

@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:marquee/marquee.dart';
-import 'package:flutter_pdfview/flutter_pdfview.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -1173,198 +1173,91 @@ class _AnimatedGlowBuilder extends AnimatedWidget {
   Widget build(BuildContext context) => builder(context, child);
 }
 
-class LyricsTab extends StatefulWidget {
+/// Lyrics tab - opens PDF URL in browser
+class LyricsTab extends StatelessWidget {
   final String? pdfUrl;
   const LyricsTab({super.key, this.pdfUrl});
-  @override
-  State<LyricsTab> createState() => _LyricsTabState();
-}
 
-class _LyricsTabState extends State<LyricsTab>
-    with AutomaticKeepAliveClientMixin {
-  bool _isLoading = true;
-  String? _localPdfPath;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.pdfUrl != null) {
-      _loadPdf(widget.pdfUrl!);
-    } else {
-      _isLoading = false;
-    }
-  }
-
-  Future<void> _loadPdf(String url) async {
+  Future<void> _openLyrics() async {
+    if (pdfUrl == null || pdfUrl!.isEmpty) return;
+    final uri = Uri.parse(pdfUrl!);
     try {
-      final response = await http.get(Uri.parse(url));
-      final bytes = response.bodyBytes;
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/lyrics.pdf');
-      await file.writeAsBytes(bytes);
-      setState(() {
-        _localPdfPath = file.path;
-        _isLoading = false;
-      });
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (e) {
-      print('Error loading PDF: $e');
-      setState(() {
-        _isLoading = false;
-      });
+      debugPrint('Error opening lyrics: $e');
     }
   }
 
-  @override
-  bool get wantKeepAlive => true;
   @override
   Widget build(BuildContext context) {
-    super.build(context);
-    if (widget.pdfUrl == null) {
-      return _noPdf();
-    }
-
-    return Stack(
-      children: [
-        AnimatedOpacity(
-          opacity: _isLoading ? 0.0 : 1.0,
-          duration: const Duration(milliseconds: 500),
-          child: Container(
-            margin: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  spreadRadius: 2,
-                ),
-              ],
+    const Color accent = Color(0xFF0B3D2E);
+    if (pdfUrl == null || pdfUrl!.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 70, height: 70,
+              decoration: BoxDecoration(color: Colors.grey.shade100, shape: BoxShape.circle),
+              child: Icon(Icons.description_outlined, size: 35, color: Colors.grey.shade400),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child:
-                  _localPdfPath != null
-                      ? PDFView(
-                        filePath: _localPdfPath!,
-                        enableSwipe: true,
-                        swipeHorizontal: false,
-                        autoSpacing: true,
-                        pageFling: true,
-                        onRender: (_) => setState(() => _isLoading = false),
-                        onError: (error) {
-                          print(error);
-                          setState(() => _isLoading = false);
-                        },
-                      )
-                      : Container(color: Colors.white),
+            const SizedBox(height: 16),
+            Text(
+              'No lyrics available',
+              style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.grey.shade600),
+              textAlign: TextAlign.center,
             ),
-          ),
+          ],
         ),
-        if (_isLoading)
-          const Center(
-            child: CircularProgressIndicator(color: Color(0xFF0B3D2E)),
-          ),
-        Positioned(
-          top: 16,
-          right: 16,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () {
-                if (_localPdfPath != null) {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder:
-                          (_) => FullScreenPdfViewer(pdfPath: _localPdfPath!),
-                    ),
-                  );
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF0B3D2E),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.fullscreen,
-                  size: 16,
-                  color: Colors.white,
-                ),
+      );
+    }
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 80, height: 80,
+              decoration: BoxDecoration(color: accent.withOpacity(0.08), shape: BoxShape.circle),
+              child: const Icon(Icons.picture_as_pdf_rounded, size: 42, color: accent),
+            ),
+            const SizedBox(height: 20),
+            Text('Marsiya Lyrics PDF', style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
+            const SizedBox(height: 8),
+            Text('Tap below to open in your browser', style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey.shade500), textAlign: TextAlign.center),
+            const SizedBox(height: 28),
+            ElevatedButton.icon(
+              onPressed: _openLyrics,
+              icon: const Icon(Icons.open_in_browser_rounded, size: 18),
+              label: Text('Open Lyrics', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                elevation: 0,
               ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
-
-  Widget _noPdf() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 20),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 70,
-          height: 70,
-          decoration: BoxDecoration(
-            color: Colors.grey.shade100,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.lyrics_outlined,
-            size: 35,
-            color: Colors.grey.shade400,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          "No Lyrics Available",
-          style: GoogleFonts.poppins(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          "We couldn't find lyrics for this audio.",
-          style: GoogleFonts.poppins(
-            color: Colors.grey.shade500,
-            fontSize: 12,
-            height: 1.5,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ],
-    ),
-  );
 }
 
 class FullScreenPdfViewer extends StatelessWidget {
   final String pdfPath;
-
   const FullScreenPdfViewer({super.key, required this.pdfPath});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: const Color(0xFF0B3D2E),
-      ),
-      body: PDFView(
-        filePath: pdfPath,
-        enableSwipe: true,
-        swipeHorizontal: false,
-        autoSpacing: true,
-        pageFling: true,
-      ),
-    );
+    // FullScreenPdfViewer kept for compatibility — PDF now opens in browser
+    return const SizedBox.shrink();
   }
 }
 
-extension LetExtension on DateTime {
-  T let<T>(T Function(DateTime) op) => op(this);
+// Extension to support .let() chaining on DateTime
+extension DateTimeLetExtension on DateTime {
+  T let<T>(T Function(DateTime d) block) => block(this);
 }

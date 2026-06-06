@@ -4,9 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconly/iconly.dart';
 import 'full_marsiya_screen.dart';
 import 'marsiya_audio_screen.dart';
-import 'intikhaab_screen.dart';
+import 'without_wazan_screen.dart';
 import 'taht_ul_lafz_screen.dart';
 import 'main_navigation_screen.dart';
+import 'marsiya_podcasts_screen.dart';
 
 class MarsiyaScreen extends StatefulWidget {
   const MarsiyaScreen({super.key});
@@ -55,7 +56,7 @@ class _MarsiyaScreenState extends State<MarsiyaScreen>
       'titleEn': 'Without Wazan',
       'titleUr': 'رَوانی',
       'icon': audioIcon,
-      'screen': const IntikhaabScreen(),
+      'screen': const WithoutWazanScreen(),
       'color': const Color(0xFF1A7A4A), // Light green
     },
     {
@@ -64,6 +65,13 @@ class _MarsiyaScreenState extends State<MarsiyaScreen>
       'icon': bookIcon,
       'screen': const TahtUlLafzScreen(),
       'color': const Color(0xFF0D4F36), // Forest green
+    },
+    {
+      'titleEn': 'Marsiya Podcasts',
+      'titleUr': 'ویڈیو پوڈکاسٹ',
+      'icon': Icons.podcasts_rounded,
+      'screen': const MarsiyaPodcastsScreen(),
+      'color': const Color(0xFF1B3A5C), // Deep navy
     },
   ];
 
